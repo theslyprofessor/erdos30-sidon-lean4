@@ -1,0 +1,904 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx}
+\usepackage[nopatch=footnote]{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{mainthm}{Theorem}
+\renewcommand{\themainthm}{\Alph{mainthm}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbf{E}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\cA}{\mathcal{A}}
+\DeclareMathOperator{\diam}{diam}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\Leb}{Leb}
+
+\title{\textbf{Exact Continuous Renewal Bounds for Sidon Sets and $\gamma$-Golomb Rulers: Sharp All-$N$ Constants, Uniform Distribution, and Resolution of Two Conjectures of Carter--O'Bryant--Tao}}
+\author{Nakul Tiruviluamala\thanks{PhD Student in Computer Music, Department of Music, University of California, San Diego, La Jolla, CA; and Professor of Recording Arts and Technology, Southwestern College, Chula Vista, CA. Email: \texttt{ntiruviluamala@swccd.edu}. MSC 2020: 11B13, 11B83 (primary); 05B10, 45E10, 60K05 (secondary).}}
+\date{December 12, 2026}
+
+\begin{document}
+\sloppy
+\emergencystretch=2em
+\maketitle
+
+\begin{abstract}
+Let $h(N)$ denote the maximum cardinality of a Sidon set in $\{1,\dots,N\}$, and more generally consider finite $\gamma$-Golomb rulers $\cA \subset \Z$, where every nonzero integer has at most $\gamma$ representations as $a-b$ with $a,b \in \cA$. We introduce an untruncated continuous renewal-kernel method built from the one-sided linear window $W(y) = \frac{2}{H}(1-y/H)\1_{[0,H]}(y)$ and the continuous renewal density $r$ of the uniform distribution $U(0,1)$, with zero discretization, zero computer optimization, zero Laplace transforms, and no threshold $N \ge N_0$. This yields five sharp results:
+\begin{enumerate}
+\item[\textnormal{(A)}] For every integer $\gamma \ge 1$ and every $\gamma$-Golomb ruler $\cA$ of size $k \ge 1$,
+\[
+\diam(\cA) \;>\; \frac{1}{\gamma}\left(k^2 - \frac{4\sqrt{2}}{3}\,k^{3/2}\right)
+\qquad\left(\frac{4\sqrt{2}}{3} = 1.88561808\dots\right),
+\]
+strictly improving both all-$k$ and asymptotic bounds of Carter--O'Bryant--Tao (\texttt{arXiv:2610.36207v1}) without appealing to optimal Golomb ruler tables.
+\item[\textnormal{(B)}] For every integer $\gamma \ge 1$, every integer $N \ge 1$, and every $\gamma$-Golomb ruler $\cA \subseteq \{1,\dots,N\}$,
+\[
+|\cA| \;<\; \sqrt{\gamma N} + \frac{2\sqrt{2}}{3}\,(\gamma N)^{1/4} + \frac{4}{9}
+\qquad\left(\frac{2\sqrt{2}}{3} = 0.94280904\dots\right),
+\]
+certified by exact zero-float rational interval arithmetic.
+\item[\textnormal{(C)}] For dense $\gamma$-Golomb rulers with $\diam(\cA) \le (k^2 - b k^{3/2})/\gamma$, the uniform distribution constant improves from $2.668$ to the exact rational constant $8/3$:
+\[
+\left|a_\ell - \frac{\ell}{k}\,a_k\right| \;\le\; \sqrt{\delta(1-\delta)\!\left(\frac{8}{3}-b\right)}\,\frac{k^{7/4}}{\gamma} + O_{\gamma,b,\delta}(k^{3/2}).
+\]
+\item[\textnormal{(D)}] Every WT-triple $(\upsilon,\alpha,\beta)$ in the sense of Carter--O'Bryant--Tao (whether strong or signed with $\E[w\ast\tilde{w}] \ge 0$, random or deterministic, single-scale or multi-scale) satisfies $2\sqrt{\alpha\beta} \ge \frac{4\sqrt{2}}{3}$, resolving Carter--O'Bryant--Tao Conjectures~5.2--5.3 sharply and extending Akwei's barrier to signed and varying-width windows.
+\item[\textnormal{(E)}] Both halves of Carter--O'Bryant--Tao Conjecture~7.1 ($x_1 < x_2$ and $x_1 < x_3$) are false, and Akwei's Open Question~(i) has an affirmative answer: $x_1 = x_2 = x_3 = \frac{4\sqrt{2}}{3}$ and $\gamma^*_{\mathrm{sym}} = \frac{2\sqrt{2}}{3}$, proved via an exact deterministic renewal witness and the exact symmetric boxcar mixture identity $R_{\mathrm{lin}}(s) = \int_0^1 4\theta^3 (f_\theta \ast \tilde{f}_\theta)(s)\,d\theta$.
+\end{enumerate}
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+A finite set $\cA \subset \Z$ is a \emph{Sidon set} (or $1$-Golomb ruler) if every nonzero integer $d$ has at most one representation $d = a - b$ with $a, b \in \cA$. More generally, for an integer $\gamma \ge 1$, a finite set $\cA \subset \Z$ is a \emph{$\gamma$-Golomb ruler}~\cite{CMT15} if every nonzero integer $d$ has at most $\gamma$ ordered representations $d = a - b$ with $a,b \in \cA$. Write $h(N) := \max\{|\cA| : \cA \subseteq \{1,\dots,N\} \text{ is a Sidon set}\}$.
+
+Erd\H{o}s and Tur\'an~\cite{ET41} proved $h(N) \le N^{1/2} + O(N^{1/4})$ in 1941, and Lindstr\"om~\cite{Lin69} gave the explicit bound $h(N) \le N^{1/2} + N^{1/4} + 1$ in 1969, corresponding to the diameter bound $\diam(\cA) \ge k^2 - 2k^{3/2}$. Erd\H{o}s Problem~\#30 asks whether $h(N) = N^{1/2} + O_\varepsilon(N^\varepsilon)$ for every $\varepsilon > 0$. While the exponent $1/4$ has remained unchanged for eighty-five years, dramatic progress on the second-order constant occurred between 2021 and October 2026: Balogh--F\"uredi--Roy~\cite{BFR23} ($0.998$), O'Bryant~\cite{OBr25} ($0.99703$), Carter--Hunter--O'Bryant~\cite{CHO25} ($0.98183$), Hou--Zhao~\cite{HZ26} ($0.94349\ldots < 0.9435$ via eight-kernel vector-valued discrete smoothing), Akwei~\cite{Akw26} (showing that discrete and continuum nonnegative-kernel smoothing certificates have the sharp asymptotic floor $\frac{2\sqrt{2}}{3} = 0.94280904\dots$ and certifying $0.9428096$ for $N \ge N_0$ via $8{,}194$ rational inequalities), and Carter--O'Bryant--Tao~\cite{COT26} (introducing the WT-triple framework for $\gamma$-Golomb rulers, proving $\diam(\cA) \ge k^2 - 1.89 k^{3/2}$ for all $k \ge 2$ using the Distributed.net OGR-28 database, $\diam(\cA) \ge (k^2 - 1.88607 k^{3/2})/\gamma$ for $k \ge \max\{483,\gamma+1\}$ via six-atom high-precision SDPA-GMP witnesses, uniform distribution with constant $2.668$, and posing Conjectures~5.2--5.3 and~7.1). Table~\ref{tab:landscape} summarizes this progression.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xl>{\raggedright\arraybackslash}X@{}}
+\toprule
+Reference & Method & Asymptotic $c$ & All-$k$ / all-$N$ explicit bound \\
+\midrule
+Erd\H{o}s--Tur\'an~\cite{ET41}, Lindstr\"om~\cite{Lin69} & Flat boxcar & $1$ & $N^{1/2} + N^{1/4} + 1$ \\
+Balogh--F\"uredi--Roy~\cite{BFR23} & Two-interval BFR & $0.998$ & Asymptotic only \\
+O'Bryant~\cite{OBr25} & Optimized BFR & $0.99703$ & Asymptotic only \\
+Carter--Hunter--O'Bryant~\cite{CHO25} & Computer BFR & $0.98183$ & Asymptotic only \\
+Hou--Zhao~\cite{HZ26} & 8-kernel discrete smoothing & $0.94349\ldots < 0.9435$ & Asymptotic only \\
+Akwei~\cite{Akw26} & Renewal dual + $m=512$ cert. & $0.942809522$ (floor $\frac{2\sqrt{2}}{3}$) & $N \ge N_0$ only \\
+Carter--O'Bryant--Tao~\cite{COT26} & 6-atom SDP WT-triples & $0.943035$ (explicit $0.94304$ for $k \ge 483$) & $N^{1/2}+0.945 N^{1/4}+0.447$ (OGR-28) \\
+\textbf{This work (Thms.~\ref{thm:A}--\ref{thm:B})} & \textbf{Untruncated continuous renewal} & \textbf{Exact $\frac{2\sqrt{2}}{3} = 0.94280904\ldots$} & \textbf{Exact all-$k$, all-$N$, all-$\gamma$ (no table)} \\
+\bottomrule
+\end{tabularx}
+\caption{Evolution of the second-order constant $c$ in $h(N) \le N^{1/2} + c N^{1/4} + O(1)$ through December 2026.}
+\label{tab:landscape}
+\end{table}
+
+In every prior optimization-based approach~\cite{HZ26,Akw26,COT26}, two obstacles forced both discretization loss and large-threshold restrictions ($N \ge 2LH$ or $k \ge k_0$): first, kernels and boundary weights were discretized into finite step vectors; second, boundary tables were truncated to constant $1$ in the interior, requiring the left and right boundary layers not to collide.
+
+Our key observation is that when the one-sided linear window $W(y) = \frac{2}{H}(1 - y/H)\1_{[0,H]}(y)$ is paired with the \emph{untruncated} continuous renewal table $T(x) = \omega((x+H)/H)\1_{[-H,N]}(x)$ where $\omega(z) := r(z) - 1$ and $r$ is the renewal density of $U(0,1)$, the covering identity $(W \ast T)(x) \equiv 1$ holds \emph{identically} on $[0, N]$ for \emph{every} real $N > 0$ and \emph{every} real $H > 0$, with zero right-boundary collision and zero discretization error. Combined with a four-line elementary contraction lemma that avoids Laplace transforms completely, this produces a self-contained, elementary proof of the exact sharp constant for all $k \ge 1$, all $N \ge 1$, and all $\gamma \ge 1$.
+
+\subsection{Main results}
+
+\begin{mainthm}[Universal Elementary Diameter Bound]\label{thm:A}
+For every integer $\gamma \ge 1$ and every finite $\gamma$-Golomb ruler $\cA \subset \Z$ with $k = |\cA| \ge 1$ elements,
+\[
+\diam(\cA) \;>\; \frac{1}{\gamma}\left(k^2 - \frac{4\sqrt{2}}{3}\,k^{3/2}\right).
+\]
+\end{mainthm}
+
+For Sidon sets ($\gamma = 1$), Theorem~\ref{thm:A} gives $\diam(\cA) > k^2 - 1.8856180831\ldots\,k^{3/2}$ for every $k \ge 1$. This simultaneously sharpens Carter--O'Bryant--Tao Corollary~1.1 ($1.89\,k^{3/2}$, $k \ge 2$, using Distributed.net OGR-28), Corollary~1.2 ($1.88607\,k^{3/2}$, $k \ge 483$), and Corollary~1.4 ($k \ge \max\{483, \gamma+1\}$), with a completely elementary proof using no computer search and no external optimal Golomb ruler tables.
+
+\begin{mainthm}[Universal Explicit Cardinality Bound]\label{thm:B}
+For every integer $\gamma \ge 1$, every integer $N \ge 1$, and every $\gamma$-Golomb ruler $\cA \subseteq \{1,\dots,N\}$,
+\[
+|\cA| \;<\; \sqrt{\gamma N} + \frac{2\sqrt{2}}{3}\,(\gamma N)^{1/4} + \frac{4}{9}.
+\]
+\end{mainthm}
+
+Theorem~\ref{thm:B} attains both the exact optimal second-order coefficient $c = \frac{2\sqrt{2}}{3}$ and the exact optimal constant term $\frac{c^2}{2} = \frac{4}{9}$ (matching the Puiseux inversion constant $\alpha\beta/2 = 4/9$ of~\cite[Theorem~2.3]{COT26} and~\cite[Corollary~C.2]{Akw26}) uniformly for every $N \ge 1$ and every $\gamma \ge 1$, verified by a zero-float exact rational certificate (\texttt{anc/certify\_paper78.py}).
+
+\begin{mainthm}[Sharp Uniform Distribution Constant]\label{thm:C}
+Fix $b \in \R$, an integer $\gamma \ge 1$, and $\delta \in (0, 1/2]$. Let $\cA = \{0 = a_1 < a_2 < \dots < a_k\}$ be a $\gamma$-Golomb ruler with $\diam(\cA) \le (k^2 - b k^{3/2})/\gamma$. For every integer $\ell$ with $1 \le \ell \le k$ and $\min\{\ell, k-\ell\} \le \delta k$,
+\[
+\left|a_\ell - \frac{\ell}{k}\,a_k\right| \;\le\; \sqrt{\delta(1-\delta)\!\left(\frac{8}{3} - b\right)}\,\frac{k^{7/4}}{\gamma} + O_{\gamma, b, \delta}(k^{3/2}).
+\]
+\end{mainthm}
+
+Note that by Theorem~\ref{thm:A} the hypothesis is vacuous when $b \ge \frac{4\sqrt{2}}{3}$, so $\frac{8}{3} - b > 0$ automatically. Theorem~\ref{thm:C} sharpens the constant $2.668$ in Carter--O'Bryant--Tao~\cite[Corollary~1.5]{COT26} to the exact rational constant $8/3$ (corresponding to $\sqrt{8 \cdot \frac{8}{9}} = \frac{8}{3}$), proved directly from our untruncated renewal tables without relying on finite-support WT-triples.
+
+Next, recall Definition~2.1 of Carter--O'Bryant--Tao~\cite{COT26}: a triple of positive real numbers $(\upsilon, \alpha, \beta)$ is a \emph{WT-triple} if there exist $\sigma \ge 2\upsilon$ and finite lists of integrable functions $w_1,\dots,w_K$ supported on $[0,\upsilon]$ and $t_1,\dots,t_K$ supported on $[-\upsilon,\sigma]$ with probabilities $p_1,\dots,p_K \ge 0$, $\sum_{i=1}^K p_i = 1$, such that:
+\begin{enumerate}
+\item[\textnormal{(i)}] $t_i(x) = 1$ for $x \in (0, \sigma - \upsilon)$ and all $i$;
+\item[\textnormal{(ii)}] $\int_{\R} w_i(x)\,dx = 1$ for all $i$;
+\item[\textnormal{(iii)}] $\E[\|t\|_2^2] \le \sigma + \alpha$;
+\item[\textnormal{(iv)}] $\E[\|w\|_2^2] \le \beta$;
+\item[\textnormal{(v)}] $\E[(w \ast \tilde{w})(x)] \ge 0$ for all $x \in \R$, where $\tilde{w}(x) := w(-x)$;
+\item[\textnormal{(vi)}] $\E[(w \ast t)(x)] \ge 1$ for all $x \in (0, \sigma)$.
+\end{enumerate}
+The witness $(\sigma; w, t)$ is \emph{strong} if every $w_i \ge 0$ and $t_i \ge 0$, \emph{deterministic} if $K = 1$, and \emph{atomwise symmetric} if every $w_i$ is symmetric around $\upsilon/2$ and every $t_i$ is symmetric around $(\sigma - \upsilon)/2$.
+
+Carter--O'Bryant--Tao~\cite[Theorem~5.4]{COT26} proved $2\sqrt{\alpha\beta} > \sqrt{2}$ for every WT-triple with continuous $\E[w\ast t]$, and conjectured in Conjecture~5.2 (equivalently Conjecture~5.3) that $\alpha + \beta \gtrsim 1.886$, i.e., $2\sqrt{\alpha\beta} \gtrsim 1.886$. Akwei~\cite[Theorem~4.4]{Akw26} proved $a b \ge 8/9$ for nonnegative probability densities on $[0,1]$ and asked in Open Question~(ii) whether varying-width windows share the same limit. Our next theorem settles both in full generality, including signed windows satisfying only $\E[w \ast \tilde{w}] \ge 0$ and arbitrary multi-scale support widths.
+
+\begin{mainthm}[Sharp Universal Barrier for All WT-Triples]\label{thm:D}
+Every WT-triple $(\upsilon, \alpha, \beta)$ (whether strong or signed with $\E[w\ast\tilde{w}] \ge 0$, random or deterministic, symmetric or asymmetric, single-scale or multi-scale) satisfies
+\[
+\alpha\beta \;\ge\; \frac{8}{9}, \qquad\text{equivalently}\qquad 2\sqrt{\alpha\beta} \;\ge\; \frac{4\sqrt{2}}{3} = 1.88561808\dots.
+\]
+The same lower bound $a b \ge 8/9$ holds for arbitrary signed multi-scale continuum certificates whose constituent windows $w_i \in L^2([0, L_i])$ have varying support widths $L_i > 0$, satisfy $\int w_i = 1$, and have nonnegative mixed autocorrelation $\sum_i p_i (w_i \ast \tilde{w}_i) \ge 0$.
+\end{mainthm}
+
+Finally, Carter--O'Bryant--Tao~\cite[Conjecture~7.1]{COT26} defined $x_1$ as the infimum of $2\sqrt{\alpha\beta}$ over all WT-triples, $x_2$ over those with deterministic witnesses, and $x_3$ over those with symmetric witnesses (noting both atomwise symmetry and symmetry in expectation), and conjectured $x_1 < x_2$ and $x_1 < x_3$. Independently, Akwei~\cite[Section~6.4 and Open Question~(i)]{Akw26} asked whether the infimum $\gamma^*_{\mathrm{sym}}$ over discrete symmetric Hou--Zhao certificates equals $\frac{2\sqrt{2}}{3}$. We disprove both inequalities in Carter--O'Bryant--Tao Conjecture~7.1 and answer Akwei's Open Question~(i) affirmatively.
+
+\begin{mainthm}[Disproof of Both Halves of COT Conjecture~7.1 and Resolution of Akwei Question~(i)]\label{thm:E}
+Under both the atomwise and in-expectation interpretations of symmetry in~\cite[Conjecture~7.1]{COT26},
+\[
+x_1 \;=\; x_2 \;=\; x_3 \;=\; \frac{4\sqrt{2}}{3},
+\qquad\text{and}\qquad
+\gamma^*_{\mathrm{sym}} \;=\; \frac{2\sqrt{2}}{3}.
+\]
+Specifically:
+\begin{enumerate}
+\item[\textnormal{(1)}] For every integer $L \ge 3$, there is an explicit deterministic ($K=1$) strong WT-triple with $\upsilon = L$, $\beta = \frac{4}{3}$, and $\alpha_L = \frac{2}{3} + O(L \cdot 2^{-L})$, proving $x_2 = \frac{4\sqrt{2}}{3}$.
+\item[\textnormal{(2)}] The extremal autocorrelation $R_{\mathrm{lin}}(s) := \frac{2}{3}(1 - |s|)^2(2 + |s|)\1_{[-1,1]}(s)$ admits the exact convex decomposition into centered symmetric boxcar autocorrelations
+\[
+R_{\mathrm{lin}}(s) \;=\; \int_0^1 4\theta^3\,(f_\theta \ast \tilde{f}_\theta)(s)\,d\theta,
+\qquad
+f_\theta(x) \;:=\; \frac{1}{\theta}\,\1_{\left[\frac{1-\theta}{2},\,\frac{1+\theta}{2}\right)}(x).
+\]
+For every integer $K \ge 1$, the $K$-atom discrete convex interpolant at knots $j/K$ yields both explicit atomwise-symmetric strong WT-triples with $2\sqrt{\alpha\beta} = \frac{4\sqrt{2}}{3} + O\!\left(\frac{\log K}{K^2}\right)$ and explicit discrete symmetric Hou--Zhao certificates at resolution $m = 2K$ with $\sqrt{a_K b_K} = \frac{2\sqrt{2}}{3} + O\!\left(\frac{\log K}{K^2}\right)$ and zero interior discretization error.
+\end{enumerate}
+\end{mainthm}
+
+\section{Elementary Renewal Theory of \texorpdfstring{$U(0,1)$}{U(0,1)} Without Laplace Transforms}\label{sec:renewal}
+
+Throughout this paper, let $U := \1_{[0,1)}$ be the uniform density on $[0,1)$, and define the \emph{renewal density} $r : [0,\infty) \to \R$ as the unique locally bounded measurable solution of the renewal integral equation
+\begin{equation}\label{eq:renewal}
+r(z) \;=\; \1_{[0,1)}(z) + \int_{\max(0,z-1)}^{z} r(s)\,ds \qquad (z \ge 0).
+\end{equation}
+We set
+\[
+\omega(z) \;:=\; r(z) - 1, \qquad g(z) \;:=\; r(z) - 2 \;=\; \omega(z) - 1 \qquad (z \ge 0).
+\]
+In this section we derive every analytic property of $r$, $\omega$, and $g$ needed for Theorems~\ref{thm:A}--\ref{thm:E} using only first-year calculus, with zero Laplace transforms and zero citations to external renewal theorems.
+
+\begin{lemma}[Closed-Form Step Formula and Global Bounds]\label{lem:r-bounds}
+\begin{enumerate}
+\item[\textnormal{(a)}] For every integer $m \ge 0$ and every $z \in [m, m+1)$,
+\begin{equation}\label{eq:r-closed}
+r(z) \;=\; e^z + \sum_{j=1}^{m} (-1)^j \left(\frac{(z-j)^j}{j!} + \frac{(z-j)^{j-1}}{(j-1)!}\right) e^{z-j}.
+\end{equation}
+In particular, $r(z) = e^z$ on $[0,1)$, $r(z) = e^z - z e^{z-1}$ on $[1,2)$, $r$ has a single jump discontinuity of $-1$ at $z = 1$ ($r(1^-) = e$, $r(1^+) = e - 1$), and $r$ is continuous on $[1, \infty)$ and $C^1$ on each open interval $(m, m+1)$ ($m \ge 0$) with $r'(z) = r(z) - r(z-1) = g(z) - g(z-1)$ for $z > 1$ ($z \ne 2$).
+\item[\textnormal{(b)}] On $[0,1)$, $1 \le r(z) < e$ and $-1 \le g(z) < e - 2$. On $[1, \infty)$,
+\[
+e - 1 \;\le\; r(z) \;\le\; e^{e-2} \;<\; e,
+\qquad\text{so}\qquad
+\omega(z) \;\ge\; 0 \quad (\forall z \ge 0)
+\qquad\text{and}\qquad
+\sup_{z \in [1,2]} |g(z)| \;=\; 3 - e.
+\]
+\item[\textnormal{(c)}] On $(1,2)$, $|g'(z)| \le 1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Set $f_0(u) := e^u$ and $f_j(u) := \left(\frac{u^j}{j!} + \frac{u^{j-1}}{(j-1)!}\right)e^u$ for $j \ge 1$ and $u \ge 0$. Direct differentiation gives $f_0' = f_0$ and $f_j'(u) = f_{j-1}(u) + f_j(u)$ for every $j \ge 1$. Note that $f_1(0) = 1$ while $f_j(0) = 0$ for all $j \ge 2$. Define $R(z) := \sum_{j=0}^m (-1)^j f_j(z-j)$ on $[m, m+1)$. On $[0,1)$, $R(z) = e^z$ solves $R(z) = 1 + \int_0^z R(s)\,ds$. At $z = 1$, $R(1^+) = e - 1 = \int_0^1 e^s\,ds$; for $m \ge 2$, $f_m(0) = 0$ so $R$ is continuous at $z = m$. For $z \in (m, m+1)$ with $m \ge 1$,
+\[
+R'(z) \;=\; f_0'(z) + \sum_{j=1}^m (-1)^j \big(f_{j-1}(z-j) + f_j(z-j)\big) \;=\; R(z) - R(z-1),
+\]
+which equals $\frac{d}{dz}\int_{z-1}^z R(s)\,ds$. By induction on $m \ge 1$ and continuity at integer points $m \ge 2$, $R(z) = \int_{z-1}^z R(s)\,ds$ for all $z \ge 1$. Uniqueness of the locally bounded solution of~\eqref{eq:renewal} is standard (by Gronwall on each unit step), so $r = R$.
+
+(b) On $[0,1)$, $r(z) = e^z \in [1, e)$, so $g(z) \in [-1, e-2]$. On $(1,2)$, $r(z) = (e - z)e^{z-1}$ has derivative $r'(z) = (e - 1 - z)e^{z-1}$, which is positive on $(1, e-1)$ and negative on $(e-1, 2)$. Hence on $[1,2]$, $r$ attains its maximum $e^{e-2}$ at $z = e-1$ and its minimum at an endpoint: $r(1^+) = e - 1$ or $r(2) = e(e - 2)$. Since $e(e-2) - (e-1) = e(e-3) + 1 > 2.719\cdot(-0.282) + 1 > 0.23 > 0$, we have $r(2) > r(1^+) = e - 1$. Similarly, $e^{e-2} - 2 < 3 - e$ (verified in exact rational arithmetic in \texttt{anc/certify\_paper78.py}), giving $\sup_{[1,2]} |g| = 3 - e$.
+
+Now suppose inductively for an integer $m \ge 2$ that $c_1 \le r(s) \le c_2$ for all $s \in [m-1, m]$, where $c_1 = e - 1$ and $c_2 = e^{e-2}$. Put $h(z) := (c_1 - r(z))_+$ on $[m, m+1]$. For $z \in [m, m+1]$, $c_1 - r(z) = \int_{z-1}^m (c_1 - r(s))\,ds + \int_m^z (c_1 - r(s))\,ds \le \int_m^z h(s)\,ds$, so $h(z) \le \int_m^z h(s)\,ds$. Iterating this bound gives $h(z) \le (\sup_{[m,m+1]} h)\frac{(z-m)^n}{n!} \to 0$ as $n \to \infty$, whence $h \equiv 0$ and $r(z) \ge c_1$ on $[m, m+1]$. Applying the identical argument to $(r(z) - c_2)_+$ gives $r(z) \le c_2$ on $[m, m+1]$. Thus $e - 1 \le r(z) \le e^{e-2}$ for all $z \ge 1$, and $\omega(z) = r(z) - 1 \ge 0$ for all $z \ge 0$.
+
+(c) On $(1,2)$, $g'(z) = (e - 1 - z)e^{z-1}$ satisfies $g''(z) = (e - 2 - z)e^{z-1} < 0$, so $g'$ decreases strictly from $g'(1^+) = e - 2 \in (0, 1)$ to $g'(2^-) = e(e - 3) \in (-1, 0)$. Hence $|g'(z)| \le 1$ on $(1,2)$.
+\end{proof}
+
+\begin{lemma}[Unconditional Exact Covering Identity]\label{lem:covering}
+Let $N > 0$ and $H > 0$ be arbitrary real numbers. Define
+\begin{equation}\label{eq:W-T-def}
+W(y) \;:=\; \frac{2}{H}\left(1 - \frac{y}{H}\right)\1_{[0,H]}(y),
+\qquad
+T(x) \;:=\; \omega\!\left(\frac{x+H}{H}\right)\1_{[-H, N]}(x).
+\end{equation}
+Then:
+\begin{enumerate}
+\item[\textnormal{(a)}] For every $t \ge 0$, $\int_0^1 u\,r(t+u)\,du = 1$, equivalently $\int_0^1 u\,g(t+u)\,du = 0$.
+\item[\textnormal{(b)}] For every $x \in [0, N]$, $(W \ast T)(x) = 1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Define $F_{\mathrm{cov}}(t) := \int_t^{t+1} (z - t)\,r(z)\,dz = \int_0^1 u\,r(t+u)\,du$ for $t \ge 0$. Since $r$ is bounded and measurable on compact subsets of $[0,\infty)$, $F_{\mathrm{cov}}$ is continuous on $[0,\infty)$. For $t \in (0,1)$, splitting the integral at the unique discontinuity $z = 1$ gives
+\[
+F_{\mathrm{cov}}(t) \;=\; \int_t^1 (z - t)\,r(z)\,dz + \int_1^{t+1} (z - t)\,r(z)\,dz.
+\]
+Differentiating each piece by Leibniz's rule (note that the factor $(z-t)$ vanishes at $z=t$, and the upper limit of the first integral equals the lower limit of the second at the fixed point $z = 1$, producing zero boundary jump since $z = 1$ is independent of $t$) yields
+\[
+F_{\mathrm{cov}}'(t) \;=\; -\int_t^1 r(z)\,dz + r(t+1) - \int_1^{t+1} r(z)\,dz \;=\; r(t+1) - \int_t^{t+1} r(z)\,dz \;=\; 0,
+\]
+where the final equality is~\eqref{eq:renewal} at $t+1 > 1$. For $t > 1$, $r$ is continuous on $[t, t+1]$ and the same calculation gives $F_{\mathrm{cov}}'(t) = r(t+1) - \int_t^{t+1} r(z)\,dz = 0$. By continuity at $t = 0$ and $t = 1$, $F_{\mathrm{cov}}(t) = F_{\mathrm{cov}}(0) = \int_0^1 z e^z\,dz = 1$ for all $t \ge 0$. Since $\int_0^1 2u\,du = 1$, subtracting $1$ gives $\int_0^1 u\,g(t+u)\,du = 0$.
+
+(b) Fix $x \in [0, N]$. For every $y \in [0, H]$, we have $-H \le x - y \le N$, so $x - y$ always lies in the support $[-H, N]$ of $T$ regardless of the ratio $N/H$. Substituting $z = (x - y + H)/H = t + 1 - y/H$ with $t := x/H \ge 0$ (so $1 - y/H = z - t$ and $dy = -H\,dz$) yields
+\[
+(W \ast T)(x) \;=\; \int_0^H \frac{2}{H}\left(1 - \frac{y}{H}\right)\omega\!\left(\frac{x-y+H}{H}\right)dy
+\;=\; 2 \int_t^{t+1} (z - t)\big(r(z) - 1\big)\,dz \;=\; 2 F_{\mathrm{cov}}(t) - 1 \;=\; 1. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Four-Line Elementary Contraction Lemma]\label{lem:contraction}
+For every real $M_0 \ge 2$ and every integer $n \ge 0$,
+\[
+\sup_{s \in [M_0 - 1 + n,\, M_0 + n]} |g(s)| \;\le\; 2^{-n} \sup_{s \in [M_0 - 1,\, M_0]} |g(s)|.
+\]
+In particular, taking $M_0 = 2$ gives $|g(z)| \le (3-e)\,2^{-\lfloor z-1 \rfloor}$ for all $z \ge 1$, so $g \in L^1([0,\infty)) \cap L^2([0,\infty))$.
+\end{lemma}
+
+\begin{proof}
+For every $x \ge 1$, subtracting twice Lemma~\ref{lem:covering}(a) (at $t = x - 1$) from the renewal identity $g(x) = \int_0^1 g(x - 1 + u)\,du$ yields
+\[
+g(x) \;=\; \int_0^1 (1 - 2u)\,g(x - 1 + u)\,du.
+\]
+Let $S_n := \sup_{s \in [M_0 - 1 + n, M_0 + n]} |g(s)| < \infty$ for $n \ge 0$. For $n \ge 1$ and $x \in [M_0 - 1 + n, M_0 + n]$, we have $[x - 1, x] \subseteq [M_0 - 2 + n, M_0 + n]$, so $|g(x - 1 + u)| \le \max(S_{n-1}, S_n)$ for all $u \in [0, 1]$. Since $\int_0^1 |1 - 2u|\,du = 1/2$,
+\[
+|g(x)| \;\le\; \frac{1}{2}\max(S_{n-1}, S_n),
+\qquad\text{hence}\qquad
+S_n \;\le\; \frac{1}{2}\max(S_{n-1}, S_n).
+\]
+If $S_n > S_{n-1}$ then $S_n \le \frac{1}{2} S_n$, impossible; thus $S_n \le S_{n-1}$ and consequently $S_n \le \frac{1}{2} S_{n-1}$. Induction on $n$ completes the proof.
+\end{proof}
+
+\begin{lemma}[Conserved Linear Tail, Exact $L^1$/$L^2$ Identities, and Table Energy]\label{lem:energy}
+\begin{enumerate}
+\item[\textnormal{(a)}] For every real $M \ge 1$,
+\begin{equation}\label{eq:tail-identity}
+\int_M^\infty g(z)\,dz \;=\; \int_0^1 u(1-u)\,g(M - 1 + u)\,du.
+\end{equation}
+In particular, $\int_0^\infty g(z)\,dz = -\frac{1}{3}$.
+\item[\textnormal{(b)}] Set $A(t) := \int_0^\infty g(x)\,g(x+t)\,dx$ for $t \ge 0$. Then $A(t) = e^t - 2t - \frac{2}{3}$ for $0 \le t \le 1$, and in particular $\int_0^\infty g(z)^2\,dz = A(0) = \frac{1}{3}$.
+\item[\textnormal{(c)}] For every $N > 0$ and $H > 0$, the table $T$ of~\eqref{eq:W-T-def} has exact $L^2$ energy
+\begin{equation}\label{eq:T-norm}
+\|T\|_2^2 \;=\; N + \frac{2}{3}H + H\cdot E\!\left(1 + \frac{N}{H}\right),
+\qquad
+E(M) \;:=\; -\int_M^\infty \big(2g(z) + g(z)^2\big)\,dz.
+\end{equation}
+Moreover, for every $M \ge 1$,
+\begin{equation}\label{eq:E-bound}
+E(M) \;\le\; -2\int_0^1 u(1-u)\,g(M - 1 + u)\,du \;\le\; \frac{1}{3}\sup_{s \in [M-1, M]} |g(s)|,
+\end{equation}
+so $E(M) \le \frac{1}{3}$ for all $M \ge 1$, and $E(M) \le \frac{3-e}{3}\,2^{-\lfloor M-2 \rfloor}$ for all $M \ge 2$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Define $J(M) := \int_0^1 u(1-u)\,g(M - 1 + u)\,du = \int_{M-1}^M (z - M + 1)(M - z)\,g(z)\,dz$ for $M \ge 1$. Because $(z - M + 1)(M - z)$ vanishes at both endpoints $z = M - 1$ and $z = M$, and any split at the fixed jump $z = 1$ (for $M \in (1,2)$) contributes zero boundary term, differentiating under the integral gives for every $M > 1$ ($M \ne 2$)
+\[
+J'(M) \;=\; \int_{M-1}^M \big(2(z - M + 1) - 1\big)\,g(z)\,dz
+\;=\; 2\int_0^1 u\,g(M - 1 + u)\,du - \int_0^1 g(M - 1 + u)\,du \;=\; -g(M),
+\]
+by Lemma~\ref{lem:covering}(a) and~\eqref{eq:renewal}. Since $J$ is continuous on $[1,\infty)$ and $\lim_{M \to \infty} J(M) = 0$ by Lemma~\ref{lem:contraction}, the fundamental theorem of calculus gives $\int_M^\infty g(z)\,dz = J(M)$ for all $M \ge 1$. At $M = 1$, direct integration gives
+\[
+\int_0^1 g(z)\,dz \;=\; \int_0^1 (e^z - 2)\,dz \;=\; e - 3,
+\qquad
+J(1) \;=\; \int_0^1 u(1-u)(e^u - 2)\,du \;=\; (3 - e) - \frac{1}{3} \;=\; \frac{8}{3} - e,
+\]
+whence $\int_0^\infty g(z)\,dz = (e - 3) + (\frac{8}{3} - e) = -\frac{1}{3}$.
+
+(b) This follows Akwei~\cite[Lemma~4.2]{Akw26}, now made completely elementary by Lemma~\ref{lem:contraction} (which supplies exponential decay of $g$ without Laplace transforms). For $t \in (0,1)$, splitting $A(t)$ at $x = 1 - t$ and differentiating under the integral (justified by dominated convergence since $g \in L^1([0,\infty))$, $|g'(y)| \le 3$ on $(0,1)$, $|g'(y)| \le 1$ on $(1,2)$ by Lemma~\ref{lem:r-bounds}(c), and $|g'(y)| \le |g(y)| + |g(y-1)| \le 2(3-e)2^{-\lfloor y-2 \rfloor}$ for $y > 2$) uses $g'(y) = g(y) + 2$ on $(0,1)$, $g'(y) = g(y) - g(y-1)$ on $(1,\infty)\setminus\{2\}$, and $g(1^+) - g(1^-) = -1$ to give
+\[
+A'(t) \;=\; A(t) - A(1-t) + 2\int_0^{1-t} g(x)\,dx - g(1-t) \;=\; A(t) - A(1-t) + e^{1-t} + 4t - 4.
+\]
+Setting $D(t) := A(t) - A(1-t)$ gives $D'(t) = e^t + e^{1-t} - 4$ with $D(1/2) = 0$, so $D(t) = e^t - e^{1-t} - 4t + 2$. Substituting back yields $A'(t) = e^t - 2$, so $A(t) = e^t - 2t + C$ on $[0,1]$. For $t > 1$, $x + t > 1$ for all $x > 0$, so $A'(t) = A(t) - A(t-1)$. Hence $\Phi(t) := A(t) - \int_{t-1}^t A(s)\,ds$ and $\Psi(t) := \int_{t-1}^t (s - t + 1)A(s)\,ds$ satisfy $\Phi' \equiv 0$ and $\Psi' = \Phi$ on $(1,\infty)$. Since $A(t) \to 0$ as $t \to \infty$ (by Cauchy--Schwarz and $g \in L^2$), we get $\Phi \equiv 0$ and $\Psi \equiv 0$ on $[1,\infty)$. Thus $0 = \Psi(1) = \int_0^1 s(e^s - 2s + C)\,ds = \frac{1}{3} + \frac{C}{2}$, so $C = -\frac{2}{3}$ and $\int_0^\infty g^2 = A(0) = \frac{1}{3}$.
+
+(c) Substituting $z = (x+H)/H$ with $M := 1 + N/H$ and $\omega(z)^2 - 1 = 2g(z) + g(z)^2$ gives
+\begin{align*}
+\|T\|_2^2 &\;=\; H\int_0^M \omega(z)^2\,dz
+\;=\; H\left[M + \int_0^\infty (2g + g^2) - \int_M^\infty (2g + g^2)\right] \\
+&\;=\; H\left[1 + \frac{N}{H} - \frac{2}{3} + \frac{1}{3} + E(M)\right]
+\;=\; N + \frac{2}{3}H + H E(M).
+\end{align*}
+Dropping $-\int_M^\infty g^2 \le 0$ and substituting~\eqref{eq:tail-identity} yields the first inequality of~\eqref{eq:E-bound}; the second follows from $\int_0^1 u(1-u)\,du = 1/6$. Since $|g| \le 1$ on $[0,\infty)$ by Lemma~\ref{lem:r-bounds}(b), $E(M) \le 1/3$ for all $M \ge 1$. For $M \ge 2$, let $n := \lfloor M - 2 \rfloor \ge 0$; then $[M-1, M] \subseteq [n+1, n+3]$, and Lemma~\ref{lem:contraction} with $M_0 = 2$ gives $\sup_{[M-1, M]} |g| \le (3-e)2^{-n}$, yielding $E(M) \le \frac{3-e}{3}2^{-\lfloor M-2 \rfloor}$.
+\end{proof}
+
+\section{Master Continuous Renewal Inequality and Proofs of Theorems~\ref{thm:A} and~\ref{thm:B}}\label{sec:AB}
+
+\begin{proposition}[Master Continuous Renewal Inequality]\label{prop:master}
+Let $\gamma \ge 1$ and $N \ge 1$ be integers, and let $\cA \subseteq \{0, 1, \dots, N-1\}$ be a $\gamma$-Golomb ruler of cardinality $k = |\cA| \ge \gamma$. Then for every real $H > 0$,
+\begin{equation}\label{eq:master}
+k^2 \;\le\; \left(\gamma + \frac{4(k - \gamma)}{3H}\right)\left(N + \left(\frac{2}{3} + E\!\left(1 + \frac{N}{H}\right)\right)H\right).
+\end{equation}
+Moreover, for fixed $H > 0$, the second factor $N + \left(\frac{2}{3} + E(1 + N/H)\right)H$ is nondecreasing in $N > 0$.
+\end{proposition}
+
+\begin{proof}
+Define the fattened indicator $F(x) := \sum_{a \in \cA} \1_{[a, a+1)}(x)$, which is supported on $[0, N]$ and satisfies $\int_{\R} F = k$. Its autocorrelation $F \ast \tilde{F}$ is piecewise linear with vertices at integers $d \in \Z$, where $(F \ast \tilde{F})(0) = k$ and $(F \ast \tilde{F})(d) \le \gamma$ for $d \ne 0$. Hence
+\[
+(F \ast \tilde{F})(x) \;\le\; \gamma + (k - \gamma)\,\Lambda(x) \qquad (\forall x \in \R),
+\]
+where $\Lambda(x) := \max\{0, 1 - |x|\}$. Let $W$ and $T$ be as in~\eqref{eq:W-T-def}. Since $W \ge 0$, $W \ast \tilde{W} \ge 0$ everywhere, $\int_{\R} (W \ast \tilde{W}) = (\int_{\R} W)^2 = 1$, and $(W \ast \tilde{W})(x) \le (W \ast \tilde{W})(0) = \|W\|_2^2 = \frac{4}{3H}$ by Cauchy--Schwarz. Using $k - \gamma \ge 0$ and the adjoint formula $\langle F \ast \tilde{W}, F \ast \tilde{W}\rangle = \langle F \ast \tilde{F}, W \ast \tilde{W}\rangle$,
+\begin{equation}\label{eq:F-W-energy}
+\|F \ast \tilde{W}\|_2^2 \;\le\; \gamma\int_{\R} (W \ast \tilde{W}) + (k - \gamma)\frac{4}{3H}\int_{\R} \Lambda \;=\; \gamma + \frac{4(k - \gamma)}{3H}.
+\end{equation}
+On the other hand, by the adjoint formula and Lemma~\ref{lem:covering}(b) (since $\supp(F) \subseteq [0, N]$),
+\[
+\langle F \ast \tilde{W}, T \rangle \;=\; \langle F, W \ast T \rangle \;=\; \int_0^N F(x)\cdot 1\,dx \;=\; k.
+\]
+Applying Cauchy--Schwarz, $k^2 = \langle F \ast \tilde{W}, T \rangle^2 \le \|F \ast \tilde{W}\|_2^2 \cdot \|T\|_2^2$, and inserting~\eqref{eq:F-W-energy} and~\eqref{eq:T-norm} yields~\eqref{eq:master}. Finally, the second factor equals $\|T\|_2^2 = \int_{-H}^N \omega((x+H)/H)^2\,dx$, which is manifestly nondecreasing in $N > 0$ because $\omega^2 \ge 0$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:A}}\label{sec:proof-A}
+
+Throughout, set $c := \frac{2\sqrt{2}}{3}$ and $b := 2c = \frac{4\sqrt{2}}{3}$, so $c^2 = \frac{8}{9}$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}]
+After translating $\cA$ so that $\min \cA = 0$, we have $\cA \subseteq \{0, 1, \dots, N-1\}$ with $N := \diam(\cA) + 1$. We split into three exhaustive cases.
+
+\medskip\noindent\textbf{Case 1: $1 \le k \le 12$ (any $\gamma \ge 1$).}
+The $\binom{k}{2}$ positive differences $a - b$ ($a, b \in \cA$, $a > b$) all lie in $\{1, \dots, \diam(\cA)\}$, each with multiplicity at most $\gamma$, so $\diam(\cA) \ge \frac{k(k-1)}{2\gamma}$. The desired inequality $\frac{k(k-1)}{2} > k^2 - b k^{3/2}$ is equivalent to $2 b \sqrt{k} > k + 1$, i.e., $128 k > 9(k+1)^2$. Since $128 k - 9(k+1)^2 = -9k^2 + 110k - 9$ is concave and positive at $k = 1$ ($110 - 18 = 92 > 0$) and $k = 12$ ($1536 - 1521 = 15 > 0$), it holds strictly for all $1 \le k \le 12$.
+
+\medskip\noindent\textbf{Case 2: $k \ge 13$ and $\gamma \ge k$.}
+Any $k$-element subset of $\Z$ satisfies $\diam(\cA) \ge k - 1$. Since $\gamma \ge k$ and $b\sqrt{k} > 1$,
+\[
+\diam(\cA) \;\ge\; k - 1 \;\ge\; \frac{k^2 - k}{\gamma} \;>\; \frac{k^2 - b k^{3/2}}{\gamma}.
+\]
+
+\medskip\noindent\textbf{Case 3: $k \ge 13$ and $1 \le \gamma \le k - 1$.}
+Suppose for contradiction that $\diam(\cA) \le (k^2 - b k^{3/2})/\gamma$, so $N = \diam(\cA) + 1 \le N_0 := X/\gamma$, where $X := k^2 - 2c k^{3/2} + \gamma > 0$. Choose
+\[
+H \;:=\; \frac{\sqrt{2(k - \gamma)X}}{\gamma} \;>\; 0.
+\]
+By Proposition~\ref{prop:master} (valid since $k > \gamma$) and monotonicity of $\|T\|_2^2$ in $N \le N_0$,
+\begin{equation}\label{eq:thmA-split}
+k^2 \;\le\; \left(\gamma + \frac{4(k-\gamma)}{3H}\right)\left(N_0 + \frac{2}{3}H\right) + \left(\gamma H + \frac{4}{3}(k-\gamma)\right) E(M),
+\end{equation}
+where $M := 1 + N_0/H = 1 + \sqrt{\frac{X}{2(k-\gamma)}}$. Expanding the main term with $H = \frac{\sqrt{2(k-\gamma)X}}{\gamma}$ gives
+\[
+\operatorname{Main}(\gamma) \;:=\; \left(\gamma + \frac{4(k-\gamma)}{3H}\right)\left(\frac{X}{\gamma} + \frac{2}{3}H\right)
+\;=\; X + 2c\sqrt{(k-\gamma)X} + c^2(k-\gamma) \;=\; \phi(\gamma)^2,
+\]
+where $\phi(\gamma) := \sqrt{k^2 - 2c k^{3/2} + \gamma} + c\sqrt{k - \gamma}$.
+
+We now reduce to $\gamma = 1$ by checking monotonicity of all three pieces in $\gamma \in [1, k-1]$:
+\begin{itemize}
+\item \emph{Main term:} Differentiating $\phi$ gives
+\[
+\phi'(\gamma) \;=\; \frac{1}{2\sqrt{k^2 - 2c k^{3/2} + \gamma}} - \frac{c}{2\sqrt{k-\gamma}}
+\;<\; \frac{1}{2k}\left(\frac{1}{\sqrt{1 - b/\sqrt{k}}} - c\sqrt{k}\right).
+\]
+For $k \ge 13$, $k - b\sqrt{k}$ is increasing and $\frac{8}{9}\cdot 13(1 - b/\sqrt{13}) > 5.5 > 1$ (certified in \texttt{anc/certify\_paper78.py}), so $\phi'(\gamma) < 0$ on $[1, k-1]$. Hence $\operatorname{Main}(\gamma) \le \operatorname{Main}(1) = \phi(1)^2$.
+\item \emph{Tail argument $M(\gamma)$:} Since $X(\gamma) = k^2 - b k^{3/2} + \gamma$ increases with $\gamma$ while $2(k-\gamma)$ decreases with $\gamma$, $M(\gamma)$ is strictly increasing in $\gamma$ on $[1, k-1]$. Thus
+\[
+M(\gamma) \;\ge\; M(1) \;=\; 1 + \sqrt{\frac{k^2 - b k^{3/2} + 1}{2(k-1)}} \;>\; 1 + \sqrt{\frac{k - b\sqrt{k}}{2}} \;=:\; M_*(k).
+\]
+For $k \ge 13$, $k - b\sqrt{k} \ge 13 - b\sqrt{13} > 6.2 > 2$, so $M_*(k) > 2$.
+\item \emph{Tail prefactor:} Set $\psi(\gamma) := (k-\gamma)X(\gamma)$. Then $\psi'(\gamma) = -(k^2 - b k^{3/2} - k + 2\gamma) < -k(k - 1 - b\sqrt{k}) < 0$ for $k \ge 13$ (as $13 - 1 - b\sqrt{13} > 5.2 > 0$). Hence $\gamma H + \frac{4}{3}(k-\gamma) = \sqrt{2\psi(\gamma)} + \frac{4}{3}(k-\gamma)$ is strictly decreasing in $\gamma \in [1, k-1]$. At $\gamma = 1$, $(k-1)(k^2 - b k^{3/2} + 1) < k^3$, so
+\[
+\gamma H + \frac{4}{3}(k-\gamma) \;<\; \sqrt{2}\,k^{3/2} + \frac{4}{3}k \;=\; k\left(\sqrt{2}\,\sqrt{k} + \frac{4}{3}\right).
+\]
+\end{itemize}
+
+For the main-term gap at $\gamma = 1$, note that $k - c\sqrt{k} - \frac{4}{9} > 9 > 0$ for $k \ge 13$, and
+\[
+\left(k - c\sqrt{k} - \frac{4}{9}\right)^2 - \left(k^2 - 2c k^{3/2} + 1\right)
+\;=\; \frac{16\sqrt{2}}{27}\,\sqrt{k} - \frac{65}{81} \;>\; 0 \qquad (\forall k \ge 1),
+\]
+since $\frac{16\sqrt{2}}{27} > 0.838 > \frac{65}{81} \approx 0.8025$. Taking positive square roots gives $\sqrt{k^2 - 2c k^{3/2} + 1} < k - c\sqrt{k} - \frac{4}{9}$, hence $\phi(1) < (k - c\sqrt{k} - \frac{4}{9}) + c\sqrt{k} = k - \frac{4}{9}$. Squaring gives
+\[
+k^2 - \operatorname{Main}(\gamma) \;\ge\; k^2 - \left(k - \frac{4}{9}\right)^2 \;=\; k\left(\frac{8}{9} - \frac{16}{81 k}\right) \;\ge\; k\left(\frac{8}{9} - \frac{16}{81 \cdot 13}\right) \;=\; \frac{920}{1053}\,k.
+\]
+
+Finally, let $n := \lfloor M_*(k) - 2 \rfloor \ge 0$. Since $M(\gamma) > M_*(k) \ge n + 2$, Lemma~\ref{lem:energy}(c) gives $E(M(\gamma)) \le \frac{3-e}{3}2^{-n}$. On the other hand, $M_*(k) < n + 3$ implies $k - 2c\sqrt{k} < 2(n+2)^2$, so $(\sqrt{k} - c)^2 < 2(n+2)^2 + \frac{8}{9} < (\sqrt{2}(n+2) + 1)^2$. Since $c < 1$, we get $\sqrt{k} < \sqrt{2}(n+2) + 2$. Therefore the tail term divided by $k$ is strictly bounded above by
+\[
+T(n) \;:=\; \frac{3-e}{3}\,2^{-n}\left(\sqrt{2}\big(\sqrt{2}(n+2) + 2\big) + \frac{4}{3}\right)
+\;=\; \frac{3-e}{3}\,2^{-n}\left(2n + \frac{16}{3} + 2\sqrt{2}\right).
+\]
+Since $2 < 2n + \frac{16}{3} + 2\sqrt{2}$ for all $n \ge 0$, $T(n+1) < T(n)$ for all $n \ge 0$. At $n = 0$,
+\[
+T(0) \;=\; \frac{3-e}{3}\left(\frac{16}{3} + 2\sqrt{2}\right) \;<\; 0.7665 \;<\; 0.8736 \;<\; \frac{920}{1053}
+\]
+(ratio $0.87723912 < 1$, certified without floats in \texttt{anc/certify\_paper78.py}). Thus $\operatorname{Main}(\gamma) + \text{Tail}(\gamma) < k^2$, contradicting~\eqref{eq:thmA-split}.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:B}}\label{sec:proof-B}
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}]
+Shifting $\cA$ by $-1$ puts $\cA \subseteq \{0, 1, \dots, N-1\}$. Put $k := |\cA|$, $u := (\gamma N)^{1/4} \ge 1$, $c := \frac{2\sqrt{2}}{3}$, and $k_0(u) := u^2 + c u + \frac{4}{9}$. We want to prove $k < k_0(u)$.
+
+First, if $\gamma N \in \{1, 2, 3\}$, then $k \le N \le \gamma N < \sqrt{\gamma N} + c(\gamma N)^{1/4} + \frac{4}{9}$ (verified directly for $1, 2, 3$ in \texttt{anc/certify\_paper78.py}). Second, if $k \le \gamma$, then since also $k \le N$ we have $k^2 \le \gamma N$, hence $k \le \sqrt{\gamma N} < k_0(u)$.
+
+We may therefore assume $\gamma N \ge 4$ (so $u \ge \sqrt{2}$), $k > \gamma$, and for contradiction $k \ge k_0(u)$. Apply Proposition~\ref{prop:master} with the scale choice
+\[
+H \;:=\; \frac{\sqrt{2}}{\gamma}\,u^3 \;>\; 0.
+\]
+Observe that $N/H = (u^4/\gamma)/((\sqrt{2}/\gamma)u^3) = u/\sqrt{2}$, so
+\[
+M \;:=\; 1 + \frac{N}{H} \;=\; 1 + \frac{u}{\sqrt{2}} \;\ge\; 2
+\]
+depends \emph{only} on $u$ (independent of both $k$ and $\gamma$). Factoring $\gamma$ out of the first factor and $\gamma^{-1}$ out of the second factor in~\eqref{eq:master} uses $\frac{4}{3\sqrt{2}} = \frac{2\sqrt{2}}{3} = c$ and $\frac{2}{3}\sqrt{2} = c$ to give
+\[
+k^2 \;\le\; \left(1 + c\,\frac{k - \gamma}{u^3}\right)\left(u^4 + c u^3 + \sqrt{2}\,E(M)\,u^3\right)
+\;\le\; \left(1 + c\,\frac{k - 1}{u^3}\right)\left(u^4 + c u^3 + \sqrt{2}\,E(M)\,u^3\right),
+\]
+where the second inequality uses $\gamma \ge 1$ and the positivity of the second factor ($\gamma\|T\|_2^2 > 0$). Define the quadratic function
+\[
+Q(x) \;:=\; x^2 - \left(1 + c\,\frac{x - 1}{u^3}\right)\left(u^4 + c u^3 + \sqrt{2}\,E(M)\,u^3\right).
+\]
+Then $Q(k) \le 0$. For every $x \ge k_0(u) = u^2 + c u + \frac{4}{9}$, since $c^2 = \frac{8}{9}$, $c\sqrt{2} = \frac{4}{3}$, $u \ge \sqrt{2}$, and $E(M) \le \frac{3-e}{3}$ (Lemma~\ref{lem:energy}(c)),
+\[
+Q'(x) \;=\; 2x - c u - c^2 - c\sqrt{2}\,E(M) \;\ge\; 2u^2 + c u - \frac{4}{3}\,E(M) \;\ge\; \frac{16}{3} - \frac{4(3-e)}{9} \;>\; 5 \;>\; 0.
+\]
+Thus $Q$ is strictly increasing on $[k_0(u), \infty)$, so $0 \ge Q(k) \ge Q(k_0(u))$.
+
+We now expand $Q(k_0(u))$ exactly using $c^2 = \frac{8}{9}$:
+\[
+k_0(u)^2 \;=\; u^4 + 2c u^3 + \frac{16}{9}u^2 + \frac{8}{9}c u + \frac{16}{81},
+\]
+while $k_0(u) - 1 = u^2 + c u - \frac{5}{9}$ gives
+\[
+\left(1 + c\,\frac{k_0(u) - 1}{u^3}\right)(u^4 + c u^3)
+\;=\; u^4 + 2c u^3 + \frac{16}{9}u^2 + \frac{3}{9}c u - \frac{40}{81}.
+\]
+The $u^4$, $u^3$, and $u^2$ terms cancel identically, leaving the exact identity
+\begin{equation}\label{eq:thmB-margin}
+Q(k_0(u)) \;=\; \left(\frac{5}{9}c u + \frac{56}{81}\right) - \sqrt{2}\,E(M)\left(u^3 + c u^2 + \frac{8}{9}u - \frac{5}{9}c\right).
+\end{equation}
+Notice that $P(u) := u^3 + c u^2 + \frac{8}{9}u - \frac{5}{9}c > 0$ for all $u \ge \sqrt{2}$. We certify $Q(k_0(u)) > 0$ for all $M \in [2, \infty)$ in two ranges using \texttt{anc/certify\_paper78.py} (zero-float exact rational interval arithmetic):
+\begin{enumerate}
+\item \emph{Finite range $M \in [2, 4]$ ($u = \sqrt{2}(M-1) \in [\sqrt{2}, 3\sqrt{2}]$):} By Lemma~\ref{lem:r-bounds}(b)--(c) and Lemma~\ref{lem:contraction}, $|g'| \le 1$ on $(1,2)$, $|g'| \le |g(z)| + |g(z-1)| \le \frac{9}{20}$ on $(2,3)$, and $|g'| \le \frac{9}{40}$ on $(3,4)$. Partitioning $[1, 4]$ into $192$ subintervals of width $1/64$, evaluating $g$ via the exact step formula~\eqref{eq:r-closed} with Taylor remainder bounds at each midpoint, and applying the Mean Value Theorem produces exact rational enclosures of $g$ on each cell. Partitioning $[0,1]$ into $64$ bins and bounding~\eqref{eq:E-bound} from above over each of the $128$ cells $M \in [p/64, (p+1)/64] \subset [2, 4]$ certifies $Q(k_0(u)) \ge +1.34339870 > 0$ throughout $M \in [2, 4]$.
+\item \emph{Infinite tail $M \in [4, \infty)$:} Partitioning $[3, 4]$ into $512$ exact MVT subcells with Lipschitz constant $9/40$ certifies $B_4 := \sup_{[3,4]} |g| < 0.00438617 < \frac{9}{2000}$. For $M \in [4+n, 5+n)$ ($n := \lfloor M - 4 \rfloor \ge 0$), Lemma~\ref{lem:contraction} with $M_0 = 4$ gives $E(M) \le \frac{B_4}{3} 2^{-n}$ and $u \in [\sqrt{2}(n+3), \sqrt{2}(n+4))$. Setting $\widetilde{P}(x) := \sqrt{2}\big((\sqrt{2}x)^3 + c(\sqrt{2}x)^2 + \frac{8}{9}(\sqrt{2}x)\big)$, the ratio $\widetilde{P}(x)/x^3$ is decreasing for $x > 0$, so for all $n \ge 3$ the tail upper bound shrinks at each step by at most $\frac{1}{2}\left(\frac{n+5}{n+4}\right)^3 \le \frac{1}{2}\left(\frac{8}{7}\right)^3 = \frac{256}{343} < 1$, while the linear gap $\frac{5}{9}c u + \frac{56}{81}$ grows with $n$. Direct exact rational verification for $n = 0, 1, 2, 3, 4$ certifies $Q(k_0(u)) \ge +2.4665 > 0$ for all $M \ge 4$.
+\end{enumerate}
+Hence $Q(k_0(u)) > 0$ for every $u \ge \sqrt{2}$, contradicting $Q(k_0(u)) \le 0$ and completing the proof.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:C}: Sharp Uniform Distribution Constant \texorpdfstring{$8/3$}{8/3}}\label{sec:C}
+
+We now prove Theorem~\ref{thm:C} directly from our untruncated renewal tables $T_1, T_2$, eliminating both the $\varepsilon$-loss of finite-$\upsilon$ WT-triples and the boundary-padding variables $m_1, m_2$ of~\cite[Section~4]{COT26}.
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}]
+When $\ell = k$, we have $a_\ell - \frac{\ell}{k} a_k = 0$ and the bound is trivial; henceforth assume $1 \le \ell \le k - 1$. We may also assume $k$ is sufficiently large in terms of $\gamma, b, \delta$ (in particular $k > \gamma$). Write $\cA = \{0 = a_1 < a_2 < \dots < a_k\}$ with $a_k = \diam(\cA) = (k^2 - c_{\cA} k^{3/2})/\gamma$; by hypothesis and Theorem~\ref{thm:A}, $b \le c_{\cA} < \frac{4\sqrt{2}}{3}$, so $\frac{8}{3} - b > 0$.
+
+Split the fattened indicator $F = F_1 + F_2$, where
+\[
+F_1(x) \;:=\; \sum_{i=1}^\ell \1_{[a_i, a_i+1)}(x),
+\qquad
+F_2(x) \;:=\; \sum_{i=\ell+1}^k \1_{[a_i, a_i+1)}(x).
+\]
+Then $\supp(F_1) \subseteq [0, N_1]$ with $N_1 := a_\ell + 1$ and $\int F_1 = \ell$, while $\supp(F_2) \subseteq [a_{\ell+1}, a_k + 1]$ (an interval of length $N_2 := a_k + 1 - a_{\ell+1}$) and $\int F_2 = k - \ell$.
+
+Set $H := k^{3/2}/\gamma > 0$, and let $W(y) := \frac{2}{H}(1 - y/H)\1_{[0,H]}(y) \ge 0$. By~\eqref{eq:F-W-energy},
+\[
+\|F \ast \tilde{W}\|_2^2 \;\le\; \gamma + \frac{4(k - \gamma)}{3H} \;\le\; \gamma + \frac{4\gamma}{3\sqrt{k}}.
+\]
+Since $F_1, F_2, \tilde{W} \ge 0$, we have $F_1 \ast \tilde{W} \ge 0$ and $F_2 \ast \tilde{W} \ge 0$, whence
+\[
+\|F \ast \tilde{W}\|_2^2 \;=\; \|F_1 \ast \tilde{W} + F_2 \ast \tilde{W}\|_2^2 \;\ge\; \|F_1 \ast \tilde{W}\|_2^2 + \|F_2 \ast \tilde{W}\|_2^2.
+\]
+Define two untruncated renewal tables tailored to $[0, N_1]$ and $[a_{\ell+1}, a_k+1]$:
+\[
+T_1(x) \;:=\; \omega\!\left(\frac{x+H}{H}\right)\1_{[-H,\, N_1]}(x),
+\qquad
+T_2(x) \;:=\; \omega\!\left(\frac{x - a_{\ell+1} + H}{H}\right)\1_{[a_{\ell+1} - H,\, a_k + 1]}(x).
+\]
+By Lemma~\ref{lem:covering}(b) (and translation invariance for $T_2$), $(W \ast T_1)(x) = 1$ for all $x \in [0, N_1]$ and $(W \ast T_2)(x) = 1$ for all $x \in [a_{\ell+1}, a_k + 1]$. By the adjoint formula and Cauchy--Schwarz,
+\[
+\|F_1 \ast \tilde{W}\|_2^2 \;\ge\; \frac{\ell^2}{\|T_1\|_2^2},
+\qquad
+\|F_2 \ast \tilde{W}\|_2^2 \;\ge\; \frac{(k-\ell)^2}{\|T_2\|_2^2},
+\]
+where by Lemma~\ref{lem:energy}(c)
+\[
+\|T_i\|_2^2 \;=\; N_i + \left(\frac{2}{3} + E(M_i)\right)\frac{k^{3/2}}{\gamma},
+\qquad
+M_i \;:=\; 1 + \frac{N_i}{H} \qquad (i = 1, 2).
+\]
+Set $e_i := E(M_i)$ and $E_{\mathrm{tot}} := e_1 + e_2$. Combining upper and lower bounds on $\|F \ast \tilde{W}\|_2^2$ and noting $N_2 = a_k + 1 - a_{\ell+1} \le a_k - a_\ell$ (since $a_{\ell+1} \ge a_\ell + 1$) yields
+\begin{equation}\label{eq:C-frac}
+\frac{\ell^2}{a_\ell + 1 + (\frac{2}{3} + e_1)\frac{k^{3/2}}{\gamma}}
++ \frac{(k-\ell)^2}{a_k - a_\ell + (\frac{2}{3} + e_2)\frac{k^{3/2}}{\gamma}}
+\;\le\; \gamma + \frac{4\gamma}{3\sqrt{k}}.
+\end{equation}
+Write $\Delta := a_\ell - \frac{\ell}{k} a_k$, $d := \ell/k$, and $\alpha_i := \frac{2}{3} + e_i$ ($i = 1, 2$). Multiplying~\eqref{eq:C-frac} by $\gamma^{-1}$ and clearing the two positive denominators gives the exact quadratic inequality
+\[
+A \Delta^2 + \frac{B}{\gamma} \Delta + \frac{C}{\gamma^2} \;\le\; 0,
+\]
+where $A := 1 + \frac{4}{3\sqrt{k}}$, and collecting powers of $k$ (matching the quadratic expansion in~\cite[Section~4, proof of Theorem~2.4]{COT26} with $\alpha' = \frac{2}{3\gamma}$, $\beta' = \frac{4\gamma}{3}$, $m_i = e_i/\gamma$, and dividing by $\gamma\sqrt{k}$) gives
+\begin{align*}
+B &= \left((2d - 1)\!\left(\frac{4}{3} - c_{\cA}\right) + (e_1 - e_2)\right) k^{3/2} + O_{\gamma, b}(k), \\
+-C &= d(1-d)\left(\frac{4}{3} + 2\cdot\frac{2}{3} + e_1 + e_2 - c_{\cA}\right) k^{7/2} + O_{\gamma, b}(k^3)
+\;=\; d(1-d)\left(\frac{8}{3} + E_{\mathrm{tot}} - c_{\cA}\right) k^{7/2} + O_{\gamma, b}(k^3).
+\end{align*}
+Here we used the uniform bound $e_i = E(M_i) \le \frac{1}{3}$ (valid for all $M_i \ge 1$ by Lemma~\ref{lem:energy}(c)) and $|e_i| \le \frac{1}{3} + \int_1^\infty g^2 \le \frac{2}{3}$ to keep all lower-order coefficients bounded uniformly in $\ell$. Put $E_{\mathrm{tot}}^+ := \max\{E_{\mathrm{tot}}, 0\} \ge 0$; then $\frac{8}{3} + E_{\mathrm{tot}} - c_{\cA} \le \frac{8}{3} + E_{\mathrm{tot}}^+ - b$ with $\frac{8}{3} + E_{\mathrm{tot}}^+ - b > 0$. Solving the quadratic inequality for $|\Delta|$ and using $\sqrt{X + Y} \le \sqrt{X} + \sqrt{|Y|}$ (for $X \ge 0$, $X + Y \ge 0$) yields
+\begin{equation}\label{eq:C-quad}
+|\Delta| \;\le\; \frac{|B|}{2\gamma A} + \frac{1}{\gamma}\sqrt{\left(\frac{B}{2A}\right)^2 - \frac{C}{A}}
+\;\le\; \sqrt{d(1-d)\!\left(\frac{8}{3} + E_{\mathrm{tot}}^+ - b\right)}\,\frac{k^{7/4}}{\gamma} + O_{\gamma, b}(k^{3/2}).
+\end{equation}
+
+We now distinguish two cases.
+\begin{itemize}
+\item \emph{Case 1: $\min\{\ell, k-\ell\} \le k^{7/8}$.} Then $d(1-d) \le k^{-1/8}$. Since $E_{\mathrm{tot}}^+ \le \frac{2}{3}$, \eqref{eq:C-quad} gives $|\Delta| = O_{\gamma, b}(k^{27/16}) = o_{\gamma, b}(k^{7/4})$, which is strictly stronger than the claimed bound for large $k$ (recall $\frac{8}{3} - b > 0$ and $\delta > 0$ are fixed).
+\item \emph{Case 2: $\ell > k^{7/8}$ and $k - \ell > k^{7/8}$.} Applying Theorem~\ref{thm:A} to the $\gamma$-Golomb rulers $\cA \cap [0, a_\ell]$ (of size $\ell$) and $\cA \cap [a_{\ell+1}, a_k]$ (of size $k - \ell$) yields
+\begin{align*}
+N_1 &\;=\; a_\ell + 1 \;>\; \frac{\ell^2 - b_0 \ell^{3/2}}{\gamma} \;=\; \Omega(k^{7/4}/\gamma), \\
+N_2 &\;=\; a_k + 1 - a_{\ell+1} \;>\; \frac{(k-\ell)^2 - b_0 (k-\ell)^{3/2}}{\gamma} \;=\; \Omega(k^{7/4}/\gamma),
+\end{align*}
+where $b_0 = \frac{4\sqrt{2}}{3}$. Since $H = k^{3/2}/\gamma$, we have $M_i = 1 + N_i/H = \Omega(k^{1/4})$ for both $i = 1, 2$. By Lemma~\ref{lem:energy}(c),
+\[
+e_i \;=\; E(M_i) \;\le\; \frac{3-e}{3}\,2^{-\lfloor M_i - 2 \rfloor} \;=\; O\!\left(2^{-c_1 k^{1/4}}\right) \;=\; O(k^{-1/2})
+\]
+for an absolute constant $c_1 > 0$. Substituting $E_{\mathrm{tot}}^+ \le \max\{e_1, 0\} + \max\{e_2, 0\} = O(k^{-1/2})$ and $d(1-d) \le \delta(1-\delta)$ (valid since $\min(d, 1-d) \le \delta \le 1/2$) into~\eqref{eq:C-quad} absorbs the $E_{\mathrm{tot}}^+$ contribution into $O_{\gamma, b, \delta}(k^{3/2})$ (as $\sqrt{\frac{8}{3} - b + O(k^{-1/2})} = \sqrt{\frac{8}{3} - b} + O_b(k^{-1/2})$ because $\frac{8}{3} - b > 0$), giving Theorem~\ref{thm:C}. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:D}: Sharp Barrier for All WT-Triples}\label{sec:D}
+
+We prove the sharp lower bound $\alpha\beta \ge 8/9$ for arbitrary (possibly signed, multi-scale) WT-triples and continuum certificates, resolving Carter--O'Bryant--Tao Conjectures~5.2--5.3 and extending Akwei~\cite[Theorem~4.4]{Akw26} to signed windows and varying support widths. Our proof also sharpens and simplifies Akwei's weight identity~\cite[Lemma~4.3]{Akw26} via a three-line elementary bound $G_1(t) \ge -1/2$ that replaces both Wald's identity and the $[1, 3/2]$ case split.
+
+\begin{lemma}[Elementary Weight Identity for All $s > 0$]\label{lem:weight}
+Define $G_1(t) := \int_0^t g(z)\,dz$ ($t \ge 0$), $A(s) := \int_0^\infty g(x)\,g(x+s)\,dx$ ($s \ge 0$), and
+\[
+h(s) \;:=\; 2s + 2 + 2G_1(s) - g(s) - A(s) \qquad (s > 0).
+\]
+Then:
+\begin{enumerate}
+\item[\textnormal{(a)}] $G_1(t) \ge -\frac{1}{2}$ for every $t \ge 0$.
+\item[\textnormal{(b)}] $h(s) = \frac{8}{3}$ for $0 < s < 1$, and $h(s) \ge 2s + \frac{2}{3} \ge \frac{8}{3}$ for all $s \ge 1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) For $t \in [0, 1]$, $G_1(t) = \int_0^t (e^z - 2)\,dz = e^t - 1 - 2t$ is convex with unique minimum at $t = \ln 2$, where $G_1(\ln 2) = 1 - 2\ln 2 > -\frac{1}{2}$ (equivalently $\ln 2 < \frac{3}{4}$, i.e., $e^3 > 16$, certified in \texttt{anc/certify\_paper78.py}). For $t \ge 1$, Lemma~\ref{lem:energy}(a) gives
+\[
+G_1(t) \;=\; \int_0^\infty g - \int_t^\infty g \;=\; -\frac{1}{3} - \int_0^1 u(1-u)\,g(t - 1 + u)\,du.
+\]
+Since $|g| \le 1$ on $[0,\infty)$ (Lemma~\ref{lem:r-bounds}(b)) and $\int_0^1 u(1-u)\,du = \frac{1}{6}$, we obtain $G_1(t) \ge -\frac{1}{3} - \frac{1}{6} = -\frac{1}{2}$.
+
+(b) For $0 < s < 1$, substituting $g(s) = e^s - 2$, $G_1(s) = e^s - 1 - 2s$, and $A(s) = e^s - 2s - \frac{2}{3}$ (Lemma~\ref{lem:energy}(b)) cancels every $s$-dependent term and leaves $h(s) = \frac{8}{3}$. For $s \ge 1$, the renewal equation~\eqref{eq:renewal} gives $g(s) = \int_{s-1}^s g = G_1(s) - G_1(s-1)$, so
+\[
+h(s) \;=\; 2s + 2 + G_1(s) + G_1(s-1) - A(s).
+\]
+By Cauchy--Schwarz and Lemma~\ref{lem:energy}(b), $A(s) \le A(0) = \frac{1}{3}$. Combining this with part (a) gives, for every $s \ge 1$,
+\[
+h(s) \;\ge\; 2s + 2 - \frac{1}{2} - \frac{1}{2} - \frac{1}{3} \;=\; 2s + \frac{2}{3} \;\ge\; \frac{8}{3}. \qedhere
+\]
+\end{proof}
+
+\begin{proposition}[Signed Multi-Scale Dual Lower Bound]\label{prop:signed-dual}
+Let $K \ge 1$, $p_1,\dots,p_K \ge 0$ with $\sum_{i=1}^K p_i = 1$, $L_1,\dots,L_K > 0$, and for each $i$ let $\rho_i \in L^2(\R)$ be a (possibly signed) function supported on $[0, L_i]$ with $\int_0^{L_i} \rho_i(x)\,dx = 1$, and let $\omega_i, \omega_i' : [0,\infty) \to \R$ satisfy $\omega_i - 1, \omega_i' - 1 \in L^1([0,\infty)) \cap L^2([0,\infty))$. Suppose the mixed autocorrelation $R(s) := \sum_{i=1}^K p_i (\rho_i \ast \tilde{\rho}_i)(s)$ satisfies $R(s) \ge 0$ for all $s \in \R$, and the covering inequalities
+\begin{equation}\label{eq:multi-cover}
+\sum_{i=1}^K p_i \int_0^{L_i} \rho_i(x)\,\omega_i(u+x)\,dx \;\ge\; 1,
+\qquad
+\sum_{i=1}^K p_i \int_0^{L_i} \bar{\rho}_i(x)\,\omega_i'(u+x)\,dx \;\ge\; 1
+\end{equation}
+hold for every $u \ge 0$, where $\bar{\rho}_i(x) := \rho_i(L_i - x)$. Define
+\[
+a \;:=\; \sum_{i=1}^K p_i \|\rho_i\|_2^2 \;=\; R(0),
+\qquad
+b \;:=\; \sum_{i=1}^K p_i \left(L_i + \int_0^\infty \big(\omega_i(t)^2 + \omega_i'(t)^2 - 2\big)\,dt\right).
+\]
+Then $b \ge \frac{4w}{3} - \frac{w^2}{2}a$ for every $w > 0$, and consequently $a b \ge \frac{8}{9}$.
+\end{proposition}
+
+\begin{proof}
+Let $\mu = 4\Leb_{[0,\infty)} + \nu$ be any nonnegative Borel measure on $[0,\infty)$ with $\nu$ a finite signed Borel measure on $[0,\infty)$. Set $e_i := \omega_i - 1$ and $e_i' := \omega_i' - 1$. The first inequality of~\eqref{eq:multi-cover} reads $\sum_i p_i \int_0^{L_i} \rho_i(x) e_i(u+x)\,dx \ge 0$ for all $u \ge 0$. Integrating against $\frac{1}{2}\mu \ge 0$ (justified by Fubini since $\rho_i \in L^1 \cap L^2$, $e_i \in L^1 \cap L^2$, and $\mu$ is a sum of $4\Leb$ and a finite measure) and subtracting from $\sum_i p_i \int_0^\infty (2e_i + e_i^2)\,dt$ gives
+\[
+\sum_{i=1}^K p_i \int_0^\infty (2e_i + e_i^2)\,dt
+\;\ge\; \sum_{i=1}^K p_i \int_0^\infty \left(2e_i + e_i^2 - \frac{1}{2}e_i(\mu \ast \rho_i)\right)dt
+\;\ge\; -\sum_{i=1}^K p_i \int_0^\infty \left(\frac{1}{4}(\mu \ast \rho_i) - 1\right)^2 dt,
+\]
+where $(\mu \ast \rho_i)(t) := \int_{[0,\infty)} \rho_i(t-u)\,\mu(du)$ (which lies in $L^2$ on $[0,\infty)$ after subtracting $4$ because $(4\Leb \ast \rho_i)(t) = 4C_i(t)$ with $C_i(t) := \int_0^t \rho_i(x)\,dx = 1$ for $t \ge L_i$, and $\|\nu \ast \rho_i\|_2 \le \|\nu\|_{\mathrm{TV}}\|\rho_i\|_2 < \infty$ by Young's inequality). Note that this step uses only pointwise completion of the square and no sign assumption on $\rho_i$.
+
+Now expand $\int_0^\infty \left(\frac{1}{4}(\nu \ast \rho_i)(t) - (1 - C_i(t))\right)^2 dt$ directly for signed $\rho_i \in L^2([0, L_i])$ with $\int_0^{L_i} \rho_i = 1$:
+\begin{enumerate}
+\item \emph{Quadratic term:} Since $\supp(\nu \ast \rho_i) \subseteq [0,\infty)$, Fubini gives
+\[
+\int_0^\infty (\nu \ast \rho_i)(t)^2\,dt \;=\; \iint_{[0,\infty)^2} r_i(u - v)\,\nu(du)\,\nu(dv),
+\qquad r_i := \rho_i \ast \tilde{\rho}_i.
+\]
+\item \emph{Cross term:} For $t \in [0, L_i]$, $1 - C_i(t) = \int_t^{L_i} \rho_i(y)\,dy$ (and $0$ for $t > L_i$). By Fubini and $s = y - x$,
+\begin{align*}
+\int_0^\infty (\nu \ast \rho_i)(t)(1 - C_i(t))\,dt
+&\;=\; \int_{[0,\infty)} \left(\iint_{\substack{0 \le x < y \le L_i \\ y - x > u}} \rho_i(x)\rho_i(y)\,dx\,dy\right)\nu(du) \\
+&\;=\; \int_{[0,\infty)} \left(\int_u^\infty r_i(s)\,ds\right)\nu(du).
+\end{align*}
+\item \emph{Constant term across both ends:} At the second end, replacing $\rho_i$ by $\bar{\rho}_i(x) = \rho_i(L_i - x)$ preserves $r_i$ and turns $C_i(t)$ into $\bar{C}_i(t) = 1 - C_i(L_i - t)$, so $1 - \bar{C}_i(t) = C_i(L_i - t)$. Adding both ends gives
+\[
+\int_0^{L_i} (1 - C_i(t))^2\,dt + \int_0^{L_i} C_i(t)^2\,dt
+\;=\; L_i - 2\int_0^{L_i} C_i(t)(1 - C_i(t))\,dt.
+\]
+By Fubini (valid for signed $\rho_i \in L^1([0, L_i])$),
+\[
+2\int_0^{L_i} C_i(t)(1 - C_i(t))\,dt
+\;=\; 2\iint_{0 \le x \le y \le L_i} (y - x)\,\rho_i(x)\rho_i(y)\,dx\,dy
+\;=\; 2\int_0^{L_i} s\,r_i(s)\,ds \;=\; \int_{-\infty}^\infty |s|\,r_i(s)\,ds.
+\]
+\end{enumerate}
+Summing both ends and averaging over $i$ with weights $p_i$, the support lengths $L_i$ cancel identically with the leading $\sum_i p_i L_i$ in $b$, leaving
+\[
+b \;\ge\; \int_{-\infty}^\infty |s|\,R(s)\,ds + \int_{[0,\infty)} T(u)\,\nu(du) - \frac{1}{8}\iint_{[0,\infty)^2} R(u - v)\,\nu(du)\,\nu(dv),
+\]
+where $T(u) := \int_u^\infty R(s)\,ds$.
+
+Finally, fix any $w > 0$ and choose $\mu_w(du) := 2w\delta_0(du) + 2r(u/w)\,du \ge 0$, so $\nu_w = \mu_w - 4\Leb_{[0,\infty)} = 2w\delta_0 + 2g(\cdot/w)\Leb_{[0,\infty)}$ is a finite signed measure by Lemma~\ref{lem:contraction}. Since $R$ is even and continuous ($R = \sum_i p_i \rho_i \ast \tilde{\rho}_i$ with $\rho_i \in L^2$), Fubini gives $\int_{[0,\infty)} T(u)\,\nu_w(du) = \int_0^\infty R(s)\,\nu_w([0,s])\,ds = \int_0^\infty R(s)\,w\big(2 + 2G_1(s/w)\big)\,ds$, and splitting $\nu_w \times \nu_w$ into atom-atom, atom-density, and density-density parts (setting $s = |u - v|$) yields
+\[
+\iint_{[0,\infty)^2} R(u - v)\,\nu_w(du)\,\nu_w(dv)
+\;=\; 4w^2 R(0) + 8w\int_0^\infty R(s)\big(g(s/w) + A(s/w)\big)\,ds.
+\]
+Substituting these two identities together with $\int_{\R} |s| R(s)\,ds = 2\int_0^\infty s R(s)\,ds$ rewrites the right-hand side as
+\[
+\int_0^\infty R(s)\,w\,h(s/w)\,ds - \frac{w^2}{2} R(0),
+\]
+with $h$ as in Lemma~\ref{lem:weight}. By Lemma~\ref{lem:weight}(b), $w h(s/w) \ge \frac{8w}{3}$ for \emph{every} $s > 0$ (regardless of the widths $L_i$). Since $R(s) \ge 0$ everywhere and $\int_0^\infty R(s)\,ds = \frac{1}{2}\int_{\R} R(s)\,ds = \frac{1}{2}\sum_i p_i (\int \rho_i)^2 = \frac{1}{2}$, we conclude
+\[
+b \;\ge\; \frac{8w}{3}\cdot\frac{1}{2} - \frac{w^2}{2} a \;=\; \frac{4w}{3} - \frac{w^2}{2} a.
+\]
+Since $\int_0^{L_i} \rho_i = 1$, Cauchy--Schwarz gives $\|\rho_i\|_2^2 \ge L_i^{-1} > 0$, so $a > 0$. Taking $w := \frac{4}{3a} > 0$ gives $b \ge \frac{8}{9a}$, i.e., $a b \ge \frac{8}{9}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}]
+The second statement is Proposition~\ref{prop:signed-dual}. For the first statement, let $(\upsilon, \alpha, \beta)$ be any WT-triple with witness $(\sigma; w, t)$ ($\sigma \ge 2\upsilon$). Rescaling via Carter--O'Bryant--Tao~\cite[Lemma~2.8]{COT26} with $\tau = \upsilon$ replaces $(\upsilon, \alpha, \beta)$ by $(1, \alpha/\upsilon, \beta\upsilon)$ without changing $\alpha\beta$, so we may assume $\upsilon = 1$ and $\sigma \ge 2$. Deleting atoms with $p_i = 0$, conditions~(iii)--(iv) ensure that every $w_i, t_i \in L^2(\R)$. Because the convolution of two $L^2(\R)$ functions is continuous everywhere on $\R$, $\E[w \ast t]$ is automatically continuous on $\R$; thus condition~(vi) ($\E[w \ast t](x) \ge 1$ for $x \in (0, \sigma)$) extends to the closed interval $[0, \sigma]$.
+
+For each atom $i$, set $L_i := 1$, $\rho_i(x) := w_i(1 - x)$ on $[0, 1]$ (so $\bar{\rho}_i = w_i$), and define
+\[
+\omega_i(z) \;:=\; \begin{cases} t_i(z - 1), & 0 \le z \le 1, \\ 1, & z > 1, \end{cases}
+\qquad
+\omega_i'(z) \;:=\; \begin{cases} t_i(\sigma - z), & 0 \le z \le 1, \\ 1, & z > 1. \end{cases}
+\]
+Since $t_i(x) = 1$ on $(0, \sigma - 1)$ and $\sigma - 1 \ge 1$, direct change of variables gives for $u \in [0, 1]$:
+\[
+\sum_i p_i \int_0^1 \rho_i(x)\,\omega_i(u+x)\,dx \;=\; \E[w \ast t](u) \;\ge\; 1,
+\qquad
+\sum_i p_i \int_0^1 \bar{\rho}_i(x)\,\omega_i'(u+x)\,dx \;=\; \E[w \ast t](\sigma - u) \;\ge\; 1,
+\]
+while for $u \ge 1$ both left-hand sides equal $\sum_i p_i \int_0^1 \rho_i = 1$. Moreover,
+\[
+\sigma + \alpha \;\ge\; \E[\|t\|_2^2] \;=\; (\sigma - 1) + \sum_i p_i \int_0^1 \big(\omega_i^2 + (\omega_i')^2\big)
+\;=\; \sigma + 1 + \sum_i p_i \int_0^\infty \big(\omega_i^2 + (\omega_i')^2 - 2\big) \;=\; \sigma + b,
+\]
+so $\alpha \ge b$, while $\beta \ge \E[\|w\|_2^2] = a$. Finally, $R(s) = \E[\rho \ast \tilde{\rho}](s) = \E[w \ast \tilde{w}](s) \ge 0$ by condition~(v). Proposition~\ref{prop:signed-dual} therefore gives $\alpha\beta \ge ab \ge \frac{8}{9}$, i.e., $2\sqrt{\alpha\beta} \ge \frac{4\sqrt{2}}{3}$.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:E}: Disproof of COT Conjecture~7.1 and Resolution of Akwei Question~(i)}\label{sec:E}
+
+By Theorem~\ref{thm:D}, $x_1 \ge \frac{4\sqrt{2}}{3}$ and $\gamma^*_{\mathrm{sym}} \ge \frac{2\sqrt{2}}{3}$. Since $x_1 \le x_2$ and $x_1 \le x_3$, Theorem~\ref{thm:E} follows once we prove $x_2 \le \frac{4\sqrt{2}}{3}$, $x_3 \le \frac{4\sqrt{2}}{3}$ (with atomwise-symmetric strong witnesses), and $\gamma^*_{\mathrm{sym}} \le \frac{2\sqrt{2}}{3}$.
+
+\subsection{Deterministic strong WT-triples: \texorpdfstring{$x_2 = \frac{4\sqrt{2}}{3}$}{x2 = 4 sqrt(2) / 3}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:E}(1)]
+Fix any integer $L \ge 3$. Set $\upsilon := L$, $\sigma := 2L$, and $\eta := (3 - e) 2^{-(L - 2)} > 0$. Define the deterministic ($K = 1$) nonnegative window $w$ on $[0, L]$ and table $t$ on $[-L, 2L]$ by
+\[
+w(y) \;:=\; 2(L - y)\,\1_{[L-1,\, L]}(y),
+\qquad
+t(u) \;:=\; \begin{cases}
+\omega(u + L) + \eta, & u \in [-L, 0], \\
+1, & u \in (0, L + 1], \\
+0, & u \in (L + 1, 2L].
+\end{cases}
+\]
+We verify all six conditions of Carter--O'Bryant--Tao~\cite[Definition~2.1]{COT26}:
+\begin{itemize}
+\item Support and nonnegativity: $\supp(w) = [L-1, L] \subseteq [0, L]$, $\supp(t) = [-L, L+1] \subseteq [-L, 2L]$, and $w, t \ge 0$ (by Lemma~\ref{lem:r-bounds}(b)).
+\item (i) $t(u) = 1$ on $(0, L) = (0, \sigma - \upsilon)$.
+\item (ii), (iv), (v): $\int_{\R} w = \int_0^1 2(1-s)\,ds = 1$, $\|w\|_2^2 = \int_0^1 4(1-s)^2\,ds = \frac{4}{3} =: \beta$, and $w \ast \tilde{w} \ge 0$ since $w \ge 0$.
+\item (vi) Covering on $(0, 2L)$: Substituting $y = L - 1 + s$ ($s \in [0, 1]$) gives $(w \ast t)(x) = \int_0^1 2(1-s)\,t(x - L + 1 - s)\,ds$.
+  \begin{itemize}
+  \item For $x \in [0, L - 1]$: $u = x - L + 1 - s \in [-L, 0]$, so $t(u) = \omega(x + 1 - s) + \eta$, and Lemma~\ref{lem:covering}(b) (with $H = 1$) yields $(w \ast t)(x) = 1 + \eta > 1$.
+  \item For $x \in (L - 1, L)$: $u = x - L + 1 - s \in (-1, 1)$. Wherever $u \in (-1, 0]$, we have $u + L \in (L - 1, L]$, so $|g(u + L)| \le (3-e)2^{-(L-2)} = \eta$ by Lemma~\ref{lem:contraction} ($M_0 = 2$), giving $t(u) = 1 + g(u + L) + \eta \ge 1$. Wherever $u \in (0, 1)$, $t(u) = 1$. Hence $(w \ast t)(x) \ge 1$.
+  \item For $x \in [L, 2L]$: $u = x - L + 1 - s \in [0, L + 1]$, where $t \equiv 1$ a.e., so $(w \ast t)(x) = 1$.
+  \end{itemize}
+\item (iii) Table energy: Using Lemma~\ref{lem:energy}(c) (with $H = 1, N = L - 1$, so $M = L$) and $0 \le \omega(z) \le e - 1 < 2$,
+\[
+\alpha_L \;:=\; \|t\|_2^2 - \sigma \;=\; \int_0^L (\omega(z) + \eta)^2\,dz + (L + 1) - 2L
+\;=\; \frac{2}{3} + E(L) + 2\eta\int_0^L \omega(z)\,dz + \eta^2 L
+\;=\; \frac{2}{3} + O(L \cdot 2^{-L}).
+\]
+For every $L \ge 3$, Lemma~\ref{lem:contraction} gives $|E(L)| \le \frac{3-e}{3}2^{-(L-2)} + \frac{4}{3}(3-e)^2 4^{-(L-1)} < \frac{1}{3}$, so $\alpha_L > \frac{1}{3} > 0$.
+\end{itemize}
+Thus $(L, \alpha_L, \frac{4}{3})$ is a deterministic strong WT-triple with $2\sqrt{\alpha_L \cdot \frac{4}{3}} = \frac{4\sqrt{2}}{3} + O(L \cdot 2^{-L}) \to \frac{4\sqrt{2}}{3}$ as $L \to \infty$, proving $x_2 \le \frac{4\sqrt{2}}{3}$.
+\end{proof}
+
+\subsection{Symmetric boxcar mixture, atomwise-symmetric WT-triples (\texorpdfstring{$x_3 = \frac{4\sqrt{2}}{3}$}{x3 = 4 sqrt(2) / 3}), and \texorpdfstring{$\gamma^*_{\mathrm{sym}} = \frac{2\sqrt{2}}{3}$}{gamma*\_sym = 2 sqrt(2) / 3}}
+
+\begin{lemma}[Exact Symmetric Boxcar Mixture and $K$-Atom Convex Interpolant]\label{lem:boxcar}
+For $\theta \in (0, 1]$, let $f_\theta(x) := \frac{1}{\theta}\1_{\left[\frac{1-\theta}{2}, \frac{1+\theta}{2}\right)}(x)$ be the centered symmetric boxcar of width $\theta$ on $[0, 1)$, whose autocorrelation is $(f_\theta \ast \tilde{f}_\theta)(s) = \frac{1}{\theta}(1 - |s|/\theta)_+$. Then:
+\begin{enumerate}
+\item[\textnormal{(a)}] For all $s \in \R$,
+\begin{equation}\label{eq:boxcar-id}
+R_{\mathrm{lin}}(s) \;:=\; \frac{2}{3}(1 - |s|)^2(2 + |s|)\,\1_{[-1,1]}(s)
+\;=\; \int_0^1 4\theta^3\,(f_\theta \ast \tilde{f}_\theta)(s)\,d\theta.
+\end{equation}
+\item[\textnormal{(b)}] For every integer $K \ge 1$, define strictly positive probabilities
+\[
+p_j \;:=\; \frac{12 j^3}{K^2(3K^2 + 1)} \quad (1 \le j \le K - 1),
+\qquad
+p_K \;:=\; \frac{6K - 2}{3K^2 + 1},
+\]
+and mixed autocorrelation $R^{(K)}(s) := \sum_{j=1}^K p_j (f_{j/K} \ast \tilde{f}_{j/K})(s)$. Then $\sum_{j=1}^K p_j = 1$, $a_K := R^{(K)}(0) = \frac{4K^2}{3K^2 + 1} < \frac{4}{3}$, and for every $s \in \R$,
+\begin{equation}\label{eq:RK-dom}
+R^{(K)}(s) \;\ge\; \frac{3K^2}{3K^2 + 1}\,R_{\mathrm{lin}}(s),
+\qquad
+\left|R^{(K)}(s) - R_{\mathrm{lin}}(s)\right| \;\le\; \frac{1}{K^2}\,\1_{[-1,1]}(s).
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Both sides are even and vanish for $|s| \ge 1$. For $0 \le s \le 1$,
+\[
+\int_s^1 4\theta^3 \cdot \frac{1}{\theta}\left(1 - \frac{s}{\theta}\right)d\theta
+\;=\; \int_s^1 \big(4\theta^2 - 4s\theta\big)\,d\theta
+\;=\; \frac{4}{3}(1 - s^3) - 2s(1 - s^2)
+\;=\; \frac{2}{3}(1 - s)^2(2 + s).
+\]
+
+(b) Let $q(s) := \frac{4}{3} - 2s + \frac{2}{3}s^3 = R_{\mathrm{lin}}(s)$ on $[0, 1]$, which satisfies $q''(s) = 4s \ge 0$ and is therefore convex on $[0, 1]$. Let $q_K$ be the piecewise linear interpolant of $q$ at the uniform knots $s_j = j/K$ ($0 \le j \le K$), extended by $0$ on $[1, \infty)$ and evenly to $\R$. By convexity, $q_K(s) \ge q(s)$ for all $s \in [0, 1]$, and by standard linear interpolation error, $0 \le q_K(s) - q(s) \le \frac{1}{8 K^2}\max_{[0,1]} q'' = \frac{1}{2K^2}$.
+
+On $[s_{j-1}, s_j]$, the slope of $q_K$ is $m_j = -2 + \frac{2}{3K^2}(3j^2 - 3j + 1)$. Hence the slope jumps are $\Delta m_j = m_{j+1} - m_j = \frac{4j}{K^2}$ for $1 \le j \le K-1$ and $\Delta m_K = 0 - m_K = \frac{6K - 2}{3K^2}$. Matching the slope jump $+c_j \frac{K^2}{j^2}$ of $c_j (f_{j/K} \ast \tilde{f}_{j/K})$ at $s_j = j/K$ gives $q_K(s) = \sum_{j=1}^K c_j (f_{j/K} \ast \tilde{f}_{j/K})(s)$ with $c_j = \frac{4 j^3}{K^4}$ ($1 \le j < K$) and $c_K = \frac{6K - 2}{3K^2}$. Using $\sum_{j=1}^{K-1} j^3 = \frac{(K-1)^2 K^2}{4}$, we obtain
+\[
+\sum_{j=1}^K c_j \;=\; \frac{(K-1)^2}{K^2} + \frac{6K - 2}{3K^2} \;=\; \frac{3K^2 + 1}{3K^2}.
+\]
+Setting $p_j := \frac{3K^2}{3K^2 + 1} c_j$ yields $\sum_{j=1}^K p_j = 1$, $R^{(K)} = \frac{3K^2}{3K^2 + 1} q_K \ge \frac{3K^2}{3K^2 + 1} R_{\mathrm{lin}}$, $R^{(K)}(0) = \frac{3K^2}{3K^2 + 1} q(0) = \frac{4K^2}{3K^2 + 1}$, and $|R^{(K)}(s) - R_{\mathrm{lin}}(s)| \le \frac{1}{2K^2} + \frac{1}{3K^2+1}\cdot\frac{4}{3} < \frac{1}{K^2}$ on $[-1, 1]$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:E}(2)]
+Recall $\mu_1(du) = 2\delta_0(du) + 2r(u)\,du \ge 0$, and put $\rho_{\mathrm{lin}}(x) := 2x\1_{[0,1)}(x)$ so that $R_{\mathrm{lin}} = \rho_{\mathrm{lin}} \ast \tilde{\rho}_{\mathrm{lin}}$. For $z \in [0, 1)$, $\frac{1}{4}(\mu_1 \ast \rho_{\mathrm{lin}})(z) = z + \int_0^z e^v(z-v)\,dv = e^z - 1 = \omega(z)$; for $z \ge 1$, $\rho_{\mathrm{lin}}(z) = 0$ so $\frac{1}{4}(\mu_1 \ast \rho_{\mathrm{lin}})(z) = \int_{z-1}^z (z-v)r(v)\,dv$ matches $\omega(1^+) = e - 2$ at $z = 1$ and has derivative $-r(z-1) + \int_{z-1}^z r = r(z) - r(z-1) = \omega'(z)$ on $(1,\infty)\setminus\{2\}$, so $\frac{1}{4}(\mu_1 \ast \rho_{\mathrm{lin}})(z) = \omega(z)$ for all $z \ge 0$. Consequently, by Lemma~\ref{lem:covering}(b) (with $H = 1$),
+\[
+\frac{1}{4}(\mu_1 \ast R_{\mathrm{lin}})(u) \;=\; \int_0^1 \rho_{\mathrm{lin}}(x)\,\frac{1}{4}(\mu_1 \ast \rho_{\mathrm{lin}})(u+x)\,dx \;=\; \int_0^1 2x\,\omega(u+x)\,dx \;=\; 1 \qquad (\forall u \ge 0).
+\]
+
+Fix an integer $K \ge 1$ and let $L := \lceil 3\log_2(K+1) \rceil + 3 \ge 4$. Set $\varepsilon_K := \frac{1}{3K^2}$ and $\eta := \frac{3-e}{2} 2^{-(L-3)} = O(K^{-3})$. For each $j \in \{1, \dots, K\}$, define the raw and repaired nonnegative boundary profiles on $[0,\infty)$:
+\[
+\tilde{\omega}_j(z) \;:=\; \frac{1}{4}(\mu_1 \ast f_{j/K})(z),
+\qquad
+\hat{\omega}_j(z) \;:=\; \begin{cases}
+(1 + \varepsilon_K)\,\tilde{\omega}_j(z) + \eta, & 0 \le z \le L, \\
+1, & z > L.
+\end{cases}
+\]
+We check covering and cost in three short steps:
+\begin{enumerate}
+\item \emph{Exact covering for all $u \ge 0$:} For $u \in [0, L-1]$ and $x \in [0, 1]$, we have $u + x \in [0, L]$, so $\hat{\omega}_j(u+x) \ge (1 + \varepsilon_K)\tilde{\omega}_j(u+x)$. Using $\int_0^1 f_{j/K}(x)(\mu_1 \ast f_{j/K})(u+x)\,dx = (\mu_1 \ast (f_{j/K} \ast \tilde{f}_{j/K}))(u)$, nonnegativity of $\mu_1$, and~\eqref{eq:RK-dom}:
+\[
+\sum_{j=1}^K p_j \int_0^1 f_{j/K}(x)\,\hat{\omega}_j(u+x)\,dx
+\;\ge\; \frac{3K^2 + 1}{3K^2}\cdot\frac{1}{4}(\mu_1 \ast R^{(K)})(u)
+\;\ge\; \frac{1}{4}(\mu_1 \ast R_{\mathrm{lin}})(u) \;=\; 1.
+\]
+For $z \ge 1$, $f_{j/K}(z) = 0$ and $\tilde{\omega}_j(z) = \frac{1}{2}\int_0^1 f_{j/K}(y) r(z - y)\,dy = 1 + \frac{1}{2}\int_0^1 f_{j/K}(y) g(z - y)\,dy$. Thus for $z \in [L-1, L]$, Lemma~\ref{lem:contraction} gives $|\tilde{\omega}_j(z) - 1| \le \frac{1}{2}\sup_{[L-2, L]} |g| \le \frac{3-e}{2}2^{-(L-3)} = \eta$, whence $\hat{\omega}_j(z) \ge \tilde{\omega}_j(z) + \eta \ge 1$ pointwise on $[L-1, L]$. Since $\hat{\omega}_j(z) = 1$ for $z > L$, we have $\hat{\omega}_j(u+x) \ge 1$ pointwise for all $u > L-1$ and $x \in [0, 1]$, so the covering integral is at least $1$ for \emph{every} $u \ge 0$.
+\item \emph{Cost estimate $b_{K,L} = \frac{2}{3} + O\!\left(\frac{\log K}{K^2}\right)$:} Set $\tilde{e}_j := \tilde{\omega}_j - 1$. Using the identity $2\tilde{e}_j + \tilde{e}_j^2 = -\tilde{e}_j^2 + \frac{1}{2}\tilde{e}_j(\mu_1 \ast f_{j/K})$ together with the exact expansion in Proposition~\ref{prop:signed-dual} (where $h(s) \equiv \frac{8}{3}$ on $(0,1) \supseteq \supp(R^{(K)}) \cap (0,\infty)$) gives
+\[
+1 + 2\sum_{j=1}^K p_j \int_0^\infty (\tilde{\omega}_j^2 - 1)\,dt
+\;=\; \left(\frac{4}{3} - \frac{1}{2}a_K\right) + \int_{[0,\infty)} \frac{1}{4}\big(\mu_1 \ast (R^{(K)} - R_{\mathrm{lin}})\big)(u)\,\mu_1(du).
+\]
+Put $\Delta_K := R^{(K)} - R_{\mathrm{lin}}$. Then $\supp(\Delta_K) \subseteq [-1, 1]$, $\int_{-1}^1 \Delta_K = 0$, and $\|\Delta_K\|_\infty \le K^{-2}$ by~\eqref{eq:RK-dom}. For $u \ge 1$, $(\mu_1 \ast \Delta_K)(u) = 2\int_{-1}^1 \Delta_K(s) g(u - s)\,ds = O(K^{-2} 2^{-u})$ by Lemma~\ref{lem:contraction}; on $[0, 1]$, $|(\mu_1 \ast \Delta_K)(u)| \le \mu_1([0,2]) K^{-2} = O(K^{-2})$. Hence the integral against $\mu_1$ is $O(K^{-2})$, while $\frac{4}{3} - \frac{1}{2}a_K = \frac{2}{3} + \frac{2}{3(3K^2+1)}$. Truncating at $L$ discards $O(2^{-L}) = O(K^{-3})$, and replacing $\tilde{\omega}_j$ by $\hat{\omega}_j = (1 + \varepsilon_K)\tilde{\omega}_j + \eta$ on $[0, L]$ adds $O(\varepsilon_K L + \eta L) = O\!\left(\frac{\log K}{K^2}\right)$ (since $\int_0^L \tilde{\omega}_j \le 2L + 2$ and $\sum_j p_j \int_0^L \tilde{\omega}_j^2 = L + O(1)$). Therefore
+\[
+b_{K,L} \;:=\; 1 + 2\sum_{j=1}^K p_j \int_0^L \big(\hat{\omega}_j(z)^2 - 1\big)\,dz \;=\; \frac{2}{3} + O\!\left(\frac{\log K}{K^2}\right).
+\]
+\item \emph{Atomwise-symmetric strong WT-triples and discrete Hou--Zhao certificates:}
+  \begin{itemize}
+  \item \emph{WT-triple (proving $x_3 = \frac{4\sqrt{2}}{3}$):} Put $d := L - 1 \ge 3$, $\upsilon := 2d + 1 = 2L - 1$, and $\sigma := 2\upsilon = 4d + 2$. For each $j \in \{1,\dots,K\}$, define the centered window $w_j(y) := f_{j/K}(y - d)$ (supported on $[d, d+1] \subseteq [0, \upsilon]$ and symmetric around $d + \frac{1}{2} = \upsilon/2$) and the atomwise-symmetric table $t_j$ on $[-\upsilon, \sigma]$ (symmetric around $\upsilon/2 = (\sigma - \upsilon)/2$) by
+  \[
+  t_j(y) \;:=\; \begin{cases}
+  0, & y \in [-\upsilon, -L), \\
+  \hat{\omega}_j(y + L), & y \in [-L, 0], \\
+  1, & y \in (0, \upsilon), \\
+  \hat{\omega}_j(\upsilon + L - y), & y \in [\upsilon, \upsilon + L], \\
+  0, & y \in (\upsilon + L, 2\upsilon].
+  \end{cases}
+  \]
+  Then every $w_j, t_j \ge 0$, every $w_j$ and $t_j$ is individually symmetric around $\upsilon/2$, $t_j = 1$ on $(0, \sigma - \upsilon)$, and $\|t_j\|_2^2 - \sigma = (2L + (2d + 1)) - (4d + 2) + 2\int_0^L (\hat{\omega}_j^2 - 1) = 1 + 2\int_0^L (\hat{\omega}_j^2 - 1)$, so $\E[\|t\|_2^2] = \sigma + b_{K,L}$. For $x \in [0, \upsilon]$, substituting $v = 1 - (y - d) \in [0, 1]$ and using symmetry of $f_{j/K}$ gives $(w_j \ast t_j)(x) = \int_0^1 f_{j/K}(v)\,\hat{\omega}_j(x + v)\,dv$ (since $x + v - L \in [-L, \upsilon]$ never enters $[-\upsilon, -L)$ or $(\upsilon, 2\upsilon]$), so $\E[w \ast t](x) \ge 1$ on $[0, \upsilon]$ and, by symmetry around $\upsilon$, on $[\upsilon, 2\upsilon]$ as well. By Proposition~\ref{prop:signed-dual}, $b_{K,L} \ge \frac{8}{9a_K} > 0$. Hence $(\upsilon, b_{K,L}, a_K)$ is an atomwise-symmetric strong WT-triple with $2\sqrt{a_K b_{K,L}} = \frac{4\sqrt{2}}{3} + O\!\left(\frac{\log K}{K^2}\right) \to \frac{4\sqrt{2}}{3}$, proving $x_3 = \frac{4\sqrt{2}}{3}$.
+  \item \emph{Discrete symmetric Hou--Zhao certificate (proving $\gamma^*_{\mathrm{sym}} = \frac{2\sqrt{2}}{3}$):} Set $m := 2K$ bins of width $1/(2K)$. Every centered boxcar $f_{j/K}$ is \emph{already an exact step function} on these $m = 2K$ bins, corresponding to the symmetric discrete kernel $p_i^{(j)} = \frac{1}{2j}$ for $K - j \le i \le K + j - 1$ (and $0$ otherwise), with exact discrete energy $m\sum_i (p_i^{(j)})^2 = \frac{K}{j}$ and $a = a_K$. Take the cell-averaged boundary vectors $w_q^{(j)} := m\int_{q/m}^{(q+1)/m} \hat{\omega}_j(z)\,dz$ for $0 \le q < Lm$ (extended by $1$ for $q \ge Lm$). Because $f_{j/K}$ is constant on each bin $I_i = [i/m, (i+1)/m)$, for every shift $0 \le q \le Lm$ we have the \emph{exact} identity with \emph{zero} interior discretization error:
+  \[
+  \sum_{i=0}^{m-1} p_i^{(j)}\,w_{q+i}^{(j)} \;=\; \int_0^1 f_{j/K}(x)\,\hat{\omega}_j\!\left(\frac{q}{m} + x\right)dx,
+  \]
+  so $\sum_{j=1}^K p_j \sum_{i=0}^{m-1} p_i^{(j)} w_{q+i}^{(j)} \ge 1$ for every $q \in \{0, \dots, Lm\}$. By Jensen's inequality on each cell, $\frac{1}{m}(w_q^{(j)})^2 \le \int_{I_q} \hat{\omega}_j^2$, so the discrete boundary constant satisfies $0 < \frac{8}{9a_K} \le b \le b_{K,L} = \frac{2}{3} + O\!\left(\frac{\log K}{K^2}\right)$ (positivity by Proposition~\ref{prop:signed-dual}). Therefore $\sqrt{a b} \le \frac{2\sqrt{2}}{3} + O\!\left(\frac{\log K}{K^2}\right) \to \frac{2\sqrt{2}}{3}$, proving $\gamma^*_{\mathrm{sym}} = \frac{2\sqrt{2}}{3}$. \qedhere
+  \end{itemize}
+\end{enumerate}
+\end{proof}
+
+\begin{remark}[Why randomization is required in the symmetric construction]\label{rem:zeros}
+Although $R_{\mathrm{lin}}$ lies in the closed convex hull of autocorrelations of centered symmetric boxcars (Lemma~\ref{lem:boxcar}), $R_{\mathrm{lin}}$ cannot be realized as $f \ast \tilde{f}$ for any single real even compactly supported $f \in L^2(\R)$. Indeed, taking the bilateral Laplace transform $\mathcal{L}[h](s) := \int_{\R} h(x) e^{sx}\,dx$ ($s \in \C$) of $\rho_{\mathrm{sh}}(x) := (2x+1)\1_{[-1/2,1/2]}(x)$ yields
+\[
+\mathcal{L}[\rho_{\mathrm{sh}}](s) \;=\; \frac{2 e^{-s/2}}{s^2}\,g_0(s),
+\qquad
+g_0(s) \;:=\; (s - 1)e^s + 1,
+\qquad
+\mathcal{L}[R_{\mathrm{lin}}](s) \;=\; \frac{4}{s^4}\,g_0(s)\,g_0(-s).
+\]
+Every nonzero complex root $s_0$ of $g_0$ is simple (as $g_0'(s_0) = s_0 e^{s_0} \ne 0$) and satisfies $g_0(-s_0) \ne 0$ (otherwise $(s_0 - 1)e^{s_0} = -1$ and $(s_0 + 1)e^{-s_0} = 1$ multiply to $s_0^2 - 1 = -1$, forcing $s_0 = 0$). Moreover $g_0$ has at least one nonzero complex root (by Hadamard factorization of order-$1$ entire functions, a root-free $g_0(s)/s^2 = \frac{1}{2}e^{\lambda s}$ would force $\lambda = 1$ as $s \to +\infty$ and $\lambda = 0$ as $s \to -\infty$). Hence $\mathcal{L}[R_{\mathrm{lin}}]$ has a simple complex zero, whereas for any real even compactly supported $f \in L^2(\R)$, $\mathcal{L}[f \ast \tilde{f}](s) = \mathcal{L}[f](s)^2$ has only zeros of even multiplicity.
+\end{remark}
+
+\section{Zero-Float Certification Manifest and Reproducibility}\label{sec:cert}
+
+All finite numerical inequalities used in Theorems~\ref{thm:A}, \ref{thm:B}, \ref{thm:D}, and~\ref{thm:E} are certified by the standalone ancillary Python script \texttt{anc/certify\_paper78.py}, which uses strictly exact rational arithmetic (\texttt{fractions.Fraction} and \texttt{int}), zero floating-point literals, and zero floating-point libraries (verified with $0$ violations by an AST static auditor).
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Artifact / Metric & Verified Value \\
+\midrule
+Ancillary script & \texttt{anc/certify\_paper78.py} ($15{,}100$ bytes, 7-bit ASCII) \\
+SHA-256 digest & \texttt{e084bff41d4502f0e24f850a14d350adc22183616a68716175bbe81f8df24bc3} \\
+Execution command & \texttt{python3 -W error anc/certify\_paper78.py} \\
+Runtime / peak memory & $0.29\,\mathrm{s}$ user ($0.64\,\mathrm{s}$ wall), $17.3\,\mathrm{MB}$ RSS \\
+Certified $e$ bracket & $[2.7182818284,\, 2.7182818285]$ ($24$-term Taylor + geometric tail bound) \\
+Certified $\sqrt{2}$ bracket & $[1.414213562373095,\, 1.414213562373096]$ (exact squaring) \\
+Theorem~\ref{thm:A} worst tail/gap ratio & $< 0.87723913 < 1$ at $n = 0$ (strictly decreasing for all $n \ge 0$) \\
+Theorem~\ref{thm:B} $B_4 = \sup_{[3,4]} |g|$ & $< 0.00438617 < 9/2000$ ($512$ exact MVT cells) \\
+Theorem~\ref{thm:B} min margin on $M \in [2,4]$ & $+1.34339870 > 0$ ($128$ exact MVT cells) \\
+Theorem~\ref{thm:B} tail margins $n = 0..4$ & $+2.4665, +3.2335, +4.0402, +4.8589, +5.6725$ (shrinking ratio $\le 256/343$ for $n \ge 3$) \\
+Theorem~\ref{thm:D} elementary check & $e^3 > 16 \implies G_1(\ln 2) = 1 - 2\ln 2 > -1/2$ \\
+Theorem~\ref{thm:E} interpolant check & Exact rational verification of $R^{(K)}$ at knots and midpoints for $K \in \{1,2,4,8,16\}$ \\
+\bottomrule
+\end{tabularx}
+\caption{Reproducibility manifest and certified rational margins for \texttt{anc/certify\_paper78.py}.}
+\label{tab:cert}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{Akw26}
+J.~Akwei,
+\emph{The limit of vector-valued smoothing for Sidon sets is $2\sqrt{2}/3$},
+preprint, September/October 2026.
+
+\bibitem{BFR23}
+J.~Balogh, Z.~F\"uredi, and S.~Roy,
+\emph{An upper bound on the size of Sidon sets},
+Amer. Math. Monthly \textbf{130} (2023), no.~5, 437--445.
+\texttt{arXiv:2103.15850}.
+
+\bibitem{CMT15}
+Y.~Caicedo, C.~A.~Martos, and C.~A.~Trujillo,
+\emph{$g$-Golomb rulers},
+Revista Integraci\'on \textbf{33} (2015), no.~2, 161--172.
+
+\bibitem{CHO25}
+D.~Carter, Z.~Hunter, and K.~O'Bryant,
+\emph{On the diameter of finite Sidon sets},
+Acta Math. Hungar. \textbf{175} (2025), no.~1, 108--126.
+\texttt{arXiv:2310.20032}.
+
+\bibitem{COT26}
+D.~Carter, K.~O'Bryant, and T.~Tao,
+\emph{On the diameter and distribution of Sidon sets},
+\texttt{arXiv:2610.36207v1}, October 26, 2026.
+
+\bibitem{ET41}
+P.~Erd\H{o}s and P.~Tur\'an,
+\emph{On a problem of Sidon in additive number theory, and on some related problems},
+J. London Math. Soc. \textbf{16} (1941), no.~4, 212--215.
+
+\bibitem{HZ26}
+J.~Hou and H.~Zhao,
+\emph{An improved upper bound for finite Sidon sets via vector-valued smoothing},
+\texttt{arXiv:2607.01169v3}, September 4, 2026.
+
+\bibitem{Lin69}
+B.~Lindstr\"om,
+\emph{An inequality for $B_2$-sequences},
+J. Combin. Theory \textbf{6} (1969), no.~2, 211--212.
+
+\bibitem{OBr25}
+K.~O'Bryant,
+\emph{On the size of finite Sidon sets},
+Ukrainian Math. J. \textbf{76} (2025), 1352--1368.
+\texttt{arXiv:2207.07800}.
+
+\end{thebibliography}
+
+\end{document}
