@@ -1,0 +1,51 @@
+cff-version: 1.2.0
+title: "Exact Continuous Renewal Bounds for Sidon Sets and gamma-Golomb Rulers: Sharp All-N Constants, Uniform Distribution, and Resolution of Two Conjectures of Carter-O'Bryant-Tao"
+message: "If you use this Lean 4 formalization, manuscript, or exact rational verifier, please cite it using the metadata from this file."
+type: software
+version: "1.0.0"
+date-released: "2026-12-14"
+license: MIT
+authors:
+  - family-names: Tiruviluamala
+    given-names: Nakul
+    email: ntiruviluamala@swccd.edu
+    affiliation: "Southwestern College; University of California, San Diego"
+repository-code: "https://github.com/theslyprofessor/erdos30-sidon-lean4"
+url: "https://github.com/theslyprofessor/erdos30-sidon-lean4"
+abstract: >-
+  Lean 4 + Mathlib (v4.36.0) formalization, manuscript (Paper 78), and standalone
+  zero-float exact rational interval verifier for Erdos Problem #30 (Sidon sets
+  and gamma-Golomb rulers). Introducing an untruncated continuous renewal-kernel
+  method built from the one-sided linear window and the continuous renewal density
+  of U(0, 1) with zero discretization and no threshold N >= N_0, we establish five
+  sharp results: (A) universal all-k diameter bound diam(A) > (k^2 - (4 sqrt(2)/3)
+  k^(3/2)) / gamma for all gamma >= 1 and k >= 1; (B) universal all-N cardinality
+  bound |A| < sqrt(gamma N) + (2 sqrt(2)/3) (gamma N)^(1/4) + 4/9 for all gamma >= 1
+  and N >= 1; (C) sharp uniform distribution constant 8/3 for dense gamma-Golomb
+  rulers; (D) universal WT-triple lower bound 2 sqrt(alpha beta) >= 4 sqrt(2)/3
+  resolving Carter-O'Bryant-Tao Conjectures 5.2 and 5.3; and (E) disproof of both
+  halves of Carter-O'Bryant-Tao Conjecture 7.1 (x_1 = x_2 = x_3 = 4 sqrt(2)/3) and
+  affirmative resolution of Akwei Open Question (i) (gamma*_sym = 2 sqrt(2)/3).
+  The Lean 4 + Mathlib formalization closes Theorems A and B end-to-end using
+  standard axioms only (0 sorry, 0 admit, 0 custom axioms, 0 native_decide).
+keywords:
+  - Erdos Problem 30
+  - Sidon sets
+  - Golomb rulers
+  - additive combinatorics
+  - renewal theory
+  - Lean 4
+  - Mathlib
+  - formal verification
+  - exact rational certification
+preferred-citation:
+  type: article
+  title: "Exact Continuous Renewal Bounds for Sidon Sets and gamma-Golomb Rulers: Sharp All-N Constants, Uniform Distribution, and Resolution of Two Conjectures of Carter-O'Bryant-Tao"
+  authors:
+    - family-names: Tiruviluamala
+      given-names: Nakul
+      email: ntiruviluamala@swccd.edu
+      affiliation: "Southwestern College; University of California, San Diego"
+  year: 2026
+  month: 12
+  url: "https://github.com/theslyprofessor/erdos30-sidon-lean4"
